@@ -1399,14 +1399,23 @@ async function loadAdmin(me){
 const AUTO_T=new Set(['rsvp','claim','lead','tag','untag','unsub']);
 let ADM={tab:'overview', S:null, M:[], Q:null, dis:new Set(), err:'', at:null};
 const anorm=s=>String(s||'').toLowerCase().replace(/-/g,' ').replace(/[^a-z ]/g,'').trim();
-async function fnErr(error){ try{ const b=await error.context.json(); return b.error||error.message; }catch(e){ return error.message; } }
+// Google Sheet access for the organizer: the script checks this session with the site's database (is_admin); no shared key.
+const SHEET_API='https://script.google.com/macros/s/AKfycbxNQGkPxfECvAJ_9um_isyhkpnj2QhLtWZZ34e-a6EwqgfQp-fIN8YaEVpEPz8G6f5E/exec';
+async function sheetApi(body){
+  try{ const {data:{session}}=await SB.auth.getSession(); if(!session) return {error:{message:'sign in first'}};
+    const {action,...rest}=body;
+    const r=await fetch(SHEET_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({t:session.access_token,a:action,...rest})});
+    const d=await r.json(); return d.error?{data:d}:{data:d};
+  }catch(e){ return {error:{message:'the Google Sheet didn\'t answer ('+e.message+')'}}; }
+}
+async function fnErr(error){ if(error && !error.context) return error.message; try{ const b=await error.context.json(); return b.error||error.message; }catch(e){ return error.message; } }
 async function renderAdmin(force){
   const box=document.getElementById('admBody'); 
   let me=null; try{ me=await sbMe(); }catch(e){}
   acctUI(me);
   if(!me||!me.admin){ box.innerHTML=`<p class="note">This page is for the organizer. ${me?'Your account isn\'t an admin.':'<a href="#signin">Sign in</a> first.'}</p>`; return; }
   if(force || !ADM.S){ box.innerHTML='<p class="note">Loading everything…</p>';
-    const [sh,mm,qq,dd]=await Promise.all([SB.functions.invoke('admin-sheet',{body:{action:'data',days:120}}), SB.rpc('admin_members'), SB.rpc('admin_queue'), SB.from('admin_dismissed').select('row_no')]);
+    const [sh,mm,qq,dd]=await Promise.all([sheetApi({action:'data',days:120}), SB.rpc('admin_members'), SB.rpc('admin_queue'), SB.from('admin_dismissed').select('row_no')]);
     ADM.err=''; if(sh.error){ ADM.err='Google Sheet: '+await fnErr(sh.error); ADM.S=null; } else if(sh.data&&sh.data.error){ ADM.err='Google Sheet: '+sh.data.error; ADM.S=null; } else ADM.S=sh.data;
     ADM.M=mm.data||[]; if(mm.error) ADM.err+=(ADM.err?' · ':'')+'Members: '+mm.error.message;
     ADM.Q=qq.data||{pages:[],photos:[],reviews:[]}; ADM.dis=new Set((dd.data||[]).map(x=>x.row_no)); ADM.at=new Date();
@@ -1535,7 +1544,7 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='admRefresh') return renderAdmin(true);
   const cv=e.target.closest('[data-admcsv]'); if(cv) return admCsv(cv.dataset.admcsv);
   const ss=e.target.closest('[data-sheetset]'); if(ss){ const [row,val]=ss.dataset.sheetset.split('|'); ss.disabled=true;
-    const {data,error}=await SB.functions.invoke('admin-sheet',{body:{action:'set',row:+row,val}}); if(error||data.error){ toast('Not saved: '+(error?await fnErr(error):data.error)); ss.disabled=false; return; }
+    const {data,error}=await sheetApi({action:'set',row:+row,val}); if(error||data.error){ toast('Not saved: '+(error?await fnErr(error):data.error)); ss.disabled=false; return; }
     toast(val==='y'?'Approved. It goes live within a few minutes.':'Rejected.'); return renderAdmin(true); }
   const ds=e.target.closest('[data-dismiss]'); if(ds){ await SB.from('admin_dismissed').insert({row_no:+ds.dataset.dismiss}); return renderAdmin(true); }
   const mk=e.target.closest('[data-mkmem]'); if(mk){ const [id,row]=mk.dataset.mkmem.split('|'), p=byId[id]; if(!p) return;
@@ -1546,7 +1555,7 @@ document.addEventListener('click',async e=>{
 async function admMemorial(p,years,obit){
   if(!confirm(`Mark ${p.name} in memoriam?`)) return;
   const det=[years?'Years: '+years.trim():'', obit?'Obituary: '+obit.trim():''].filter(Boolean).join('\n');
-  const {data,error}=await SB.functions.invoke('admin-sheet',{body:{action:'add',type:'memorial',id:p.id,name:p.name,cls:p.cls||'',det}});
+  const {data,error}=await sheetApi({action:'add',type:'memorial',id:p.id,name:p.name,cls:p.cls||'',det});
   if(error||data.error) return toast('Not saved: '+(error?await fnErr(error):data.error));
   toast(p.name+' marked in memoriam. The card updates within a few minutes.'); renderAdmin(true);
 }
