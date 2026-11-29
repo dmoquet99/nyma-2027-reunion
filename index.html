@@ -461,7 +461,7 @@ function openCard(id){
     : (owned ? `<button class="btn pri" data-msgto="${p.id}">Message ${esc(first)}</button>` : '')
       + (canClaim ? `<button class="btn${owned?'':' pri'}" data-act="me">This is me</button>` : '')
       + (!owned && !p.extra ? `<button class="btn" data-act="lead">I know where they are</button>` : '')
-      + (canClaim ? `<button class="btn" data-circle="${p.id}">${CIRCLE[id] ? 'Update my Knight\'s Circle info' : 'Join the Knight\'s Circle'}</button>` : '');
+      + '';
   document.getElementById('card').innerHTML = `
   <div class="left">${VETS.has(p.id)?`<div style="position:relative">${vCorner(p.id)}`:''}${p.portrait ? `<img id="mainPort" class="${vCls(p.id).trim()}"${vSty(p.id)} src="${pic(p)}" alt="${esc(p.name)}${p.extra?'':', yearbook portrait'}" data-port="${p.id}" data-pg="${((p.yrs||[]).find(y=>y.img===p.portrait)||{}).page||''}" title="See this page in the yearbook" style="cursor:pointer">` : `<div class="noimg">${p.extra?'No photo yet':'Photo not available in the book'}</div>`}${VETS.has(p.id)?'</div>':''}
     <div class="note" id="mainCap">${p.extra?(p.portrait?'Current photo':''):portCap(p, (p.yrs||[]).find(y=>y.img===p.portrait))}</div>
@@ -568,7 +568,7 @@ function openForm(id, kind){
   if (me) {
     document.getElementById('card').innerHTML = formShell(p, 'Claim your entry', p.name, 'Your city, work and link show on your card within a few minutes, and your city puts your pin on the NYMA Globe. Email and phone stay private. Add your email and we\'ll send you a daily summary when someone posts on your wall or on a wall you\'ve posted on.',
       sel('m_rsvp','Coming to the reunion, May 14–16, 2027? (optional)',['Not sure yet','Yes','Maybe','No']) + inp('m_city','Where you live now (city, state or country). Shows on the NYMA Globe') + inp('m_work','What you do') +
-      inp('m_link','Your LinkedIn, Facebook or other link') + inp('m_note','Anything for the class',{ta:1}) + circleFields() + contactFields(), 'Send it');
+      inp('m_link','Your LinkedIn, Facebook or other link') + inp('m_note','Anything for the class',{ta:1}) + contactFields(), 'Send it');
     bindForm(out => {
       const det = [['Coming',g('m_rsvp')==='Not sure yet'?'':g('m_rsvp')],['City',g('m_city')],['Work',g('m_work')],['Link',g('m_link')], ...circleDet()].filter(x=>x[1]).map(x=>x.join(': ')).join('\n');
       send({type:'claim', id:p.id, name:p.name, cls:p.cls, msg:g('m_note'), det, email:g('c_email'), phone:g('c_phone'), pub:'yes'},
@@ -646,25 +646,21 @@ function circleDet(){
   return [['Circle','Yes'],['Offers',offers],['Help',g('k_help').replace(/\n+/g,' ')]];
 }
 document.addEventListener('change', e => { if (e.target.id==='k_in') { const m=document.getElementById('k_more'); if (m) m.hidden = !e.target.checked; } });
-function openCircle(id){
-  const p = id && byId[id];
-  if (p) dlg.dataset.id = id; else delete dlg.dataset.id;
-  document.getElementById('card').innerHTML = formShell(p || null, "Knight's Circle", p ? p.name : "Join the Knight's Circle",
-    "Tell us how you'd be willing to give back: networking, career advice, mentoring cadets, your services, or your time. Your name, class and what you offer appear on the Knight's Circle page. Email and phone stay private.",
-    (p ? '' : inp('k_first','First name',{ac:'given-name',val:ea((ME.name||'').split(' ')[0])}) + inp('k_last','Last name',{ac:'family-name',val:ea((ME.name||'').split(' ').slice(1).join(' '))}) + inp('k_cls','Class year, or "Faculty"',{val:ea(ME.cls)})) +
-    circleFields() + contactFields(), 'Join the Circle');
-  const box = document.getElementById('k_in'); box.checked = true; document.getElementById('k_more').hidden = false;
-  box.closest('label').hidden = true; document.querySelector('#f legend').textContent = 'How you could help'; document.querySelector('#k_more > .note').hidden = true;
-  if (!dlg.open) dlg.showModal();
-  bindForm(out => {
-    const extra = circleDet(); if (!extra[1][1] && !extra[2][1]) { out.innerHTML = '<p class="note">Pick at least one way you could help, or describe it.</p>'; return; }
-    const det = extra.filter(x=>x[1]).map(x=>x.join(': ')).join('\n');
-    if (p) return send({type:'claim', id:p.id, name:p.name, cls:p.cls, det, email:g('c_email'), phone:g('c_phone'), pub:'yes'}, "You'll show up in the Knight's Circle within a few minutes. Thank you.");
-    const name = (g('k_first')+' '+g('k_last')).trim(); if (!name) { out.innerHTML = '<p class="note">Add your name.</p>'; return; }
-    const m = matchPerson(name, g('k_cls'));
-    if (m) return send({type:'claim', id:m.id, name:m.name, cls:m.cls, det, email:g('c_email'), phone:g('c_phone'), pub:'yes'}, "You'll show up in the Knight's Circle, with your yearbook photo, within a few minutes. Thank you.");
-    send({type:'rsvp', name, cls:g('k_cls'), det, email:g('c_email'), phone:g('c_phone'), pub:'yes'}, "You'll show up in the Knight's Circle within a few minutes. Thank you.");
-  });
+function openCircle(){
+  delete dlg.dataset.id;
+  const shell=(title,body)=>{ document.getElementById('card').innerHTML=`<div class="left"><div class="noimg" style="aspect-ratio:auto;padding:24px 10px">Graduates giving back to NYMA and each other.</div></div><div class="right"><div><div class="rkl">Knight's Circle</div><h2 id="pName">${esc(title)}</h2></div>${body}</div>`; if(!dlg.open) dlg.showModal(); };
+  if(!SBME){ shell("Join the Knight's Circle",`<p>Knight's Circle members join from their own page, so only you can sign yourself up. Sign in or register with your email (no password), then join from your page.</p><div class="actions"><a class="btn pri" href="#signin" data-jump="siCircle">Sign in / Register</a></div>`); return; }
+  if(!SBME.card || !byId[SBME.card]){ shell("Join the Knight's Circle",`<p>First set up your page: find your yearbook card or make your page. Then you can join.</p><div class="actions"><a class="btn pri" href="#signin">Set up my page</a></div>`); return; }
+  SI_JUMP='siCircle'; if(dlg.open) dlg.close(); if(location.hash==='#signin') renderSignin(); else location.hash='signin';
+}
+function circleFormHtml(c){
+  const on=c.circle===true || (c.circle==null && !!CIRCLE[c.card_id]), have=String(c.circle_offers||(CIRCLE[c.card_id]||{}).offers||'').split(/,\s*/);
+  return `<form id="siCircle" class="edf acctbox"><h3>Knight's Circle</h3>
+    <p class="note" style="margin:0">Say how you'd be willing to give back to NYMA and fellow graduates. Your name, class and what you offer appear on the Knight's Circle page.</p>
+    <label class="chk"><input type="checkbox" name="circle"${on?' checked':''}> I'm in the Knight's Circle</label>
+    <div style="display:grid;gap:4px">${OFFERS.map(o=>`<label class="chk"><input type="checkbox" name="off" value="${esc(o)}"${have.includes(o)?' checked':''}> ${esc(o)}</label>`).join('')}</div>
+    <label>Anything more (your field, what you could offer) <textarea class="fin" name="help" rows="3" maxlength="600">${esc(c.circle_help||(CIRCLE[c.card_id]||{}).help||'')}</textarea></label>
+    <div><button class="btn pri" type="submit">Save</button> <span class="note" data-msg></span></div></form>`;
 }
 function renderCircle(){
   const M = [...Object.entries(CIRCLE).filter(([id])=>byId[id]).map(([id,c])=>({...c, p:byId[id]})), ...CIRCLE_X];
@@ -683,7 +679,7 @@ function openRsvp(){
   document.getElementById('card').innerHTML = formShell(null, 'RSVP · Reunion May 14–16, 2027', 'Count me in',
     'In one of our yearbooks? Use "This is me" on your card instead, so your RSVP is tied to your photo. Not in the yearbooks? <a href="#signin">Sign in / Register</a> to make your own page with a photo, then RSVP from there. Or just RSVP below.',
     inp('r_first','First name',{ac:'given-name',val:ea((ME.name||'').split(' ')[0])}) + inp('r_last','Last name',{ac:'family-name',val:ea((ME.name||'').split(' ').slice(1).join(' '))}) + inp('r_cls','Class year (the year you graduated or would have)',{val:ea(ME.cls)}) +
-    inp('r_years','Years you attended NYMA (optional)') + sel('r_rsvp','Coming May 14–16?',['Yes','Maybe']) + circleFields() + contactFields() +
+    inp('r_years','Years you attended NYMA (optional)') + sel('r_rsvp','Coming May 14–16?',['Yes','Maybe']) + contactFields() +
     `<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="r_pub" type="checkbox" checked style="width:auto"> Show my name and class year on the public list of expected attendees</label>`, 'Send RSVP');
   if (!dlg.open) dlg.showModal();
   const hint = document.createElement('div'); hint.id = 'r_hint'; document.getElementById('f').prepend(hint);
@@ -883,7 +879,7 @@ document.addEventListener('click', e => {
 });
 document.getElementById('dlgX').onclick = () => dlg.close();
 dlg.addEventListener('close', () => { if (byId[location.hash.slice(1)]) history.replaceState(null,'','#wall'); });
-dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+// Clicking outside the card no longer closes it (too easy to lose your place or a half-typed form). Use × or Esc.
 document.getElementById('q').addEventListener('input', renderWall);
 document.getElementById('cls').addEventListener('change', renderWall);
 document.getElementById('yb').addEventListener('change', renderWall);
@@ -1043,6 +1039,7 @@ async function sbMe(){
   await sbLoad(); const {data:{session}}=await SB.auth.getSession(); if(!session){ SBME=null; return null; }
   const [lk,ad]=await Promise.all([SB.rpc('link_my_card'), SB.rpc('is_admin')]);
   SBME={email:session.user.email, uid:session.user.id, card:lk.data||null, admin:!!ad.data, unread:0};
+  if(SBME.admin){ const {data:q}=await SB.rpc('admin_queue'); SBME.queue=q||{pages:[],photos:[],reviews:[]}; SBME.qn=(SBME.queue.pages||[]).length+(SBME.queue.photos||[]).length; }
   if(SBME.card){ const {count}=await SB.from('contacts').select('id',{count:'exact',head:true}).eq('to_card',SBME.card).is('read_at',null); SBME.unread=count||0; }
   return SBME;
 }
@@ -1059,7 +1056,8 @@ function acctUI(me){
     a.innerHTML=(p&&pic(p)?`<img src="${esc(pic(p))}" alt="">`:'')+`<span>${esc(first)}</span>`+(me.unread?`<span class="un" title="New messages">${me.unread}</span>`:''); a.title='Your account'; a.classList.toggle('vet',!!(p&&VETS.has(p.id))); if(p&&VETS.has(p.id)) a.style.setProperty('--br',vBr(p.id)[0]);
     txt.innerHTML=p?(me.unread?`<b>Welcome back, ${esc(first)}.</b> You have ${me.unread} new message${me.unread===1?'':'s'}.`:`<b>Welcome back, ${esc(first)}.</b> Keep your page current: where you are, what you've done, your service.`):`<b>Welcome.</b> Find your card, or make your own page if you're not in the yearbooks.`;
     btns.innerHTML=p?`${me.unread?'<a class="btn pri" href="#signin" data-jump="siMsgs">Read messages</a> ':''}<a class="btn${me.unread?'':' pri'}" href="#signin">Edit my page</a> <a class="btn" href="#${esc(p.id)}">View my page</a>${me.admin?' <a class="btn" href="#signin">Admin</a>':''}`:`<a class="btn pri" href="#signin">Set up my page</a>`;
-    if(me.unread) dis=false;
+    if(me.qn){ txt.innerHTML+=` <b style="color:var(--brass)">${me.qn} waiting for your approval.</b>`; btns.innerHTML=`<a class="btn pri" href="#signin" data-jump="siAdmin">Review</a> `+btns.innerHTML; }
+    if(me.unread||me.qn) dis=false;
     hh.hidden=true; }
   else { a.textContent='Sign in / Register'; a.title=''; a.classList.remove('vet'); hh.hidden=true;
     txt.innerHTML='<b>In the yearbook?</b> Sign in or register to claim your card, update where you are now, and add your accomplishments and service.';
@@ -1098,10 +1096,10 @@ const optsHtml=(list,val,blank)=>(blank?`<option value="">${blank}</option>`:'')
 async function sbRest(path){ const r=await fetch(SB_URL+'/rest/v1/'+path,{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}}); if(!r.ok) throw new Error(r.status); return r.json(); }
 async function loadLive(){
   try{
-    const [cards,acc,svc]=await Promise.all([sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp'),sbRest('accomplishments?select=*&order=start_year.desc.nullslast,id.desc'),sbRest('service?select=*')]);
+    const [cards,acc,svc]=await Promise.all([sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help'),sbRest('accomplishments?select=*&order=start_year.desc.nullslast,id.desc'),sbRest('service?select=*')]);
     LIVE.cards={}; cards.forEach(c=>LIVE.cards[c.card_id]=c);
     // pages made by people who aren't in the yearbooks
-    D.people=D.people.filter(p=>!p.extra || (LIVE.cards[p.id]&&LIVE.cards[p.id].user_id)); Object.keys(byId).forEach(k=>{ if(byId[k].extra && !(LIVE.cards[k]&&LIVE.cards[k].user_id)) delete byId[k]; });
+    D.people=D.people.filter(p=>!p.extra || (LIVE.cards[p.id]&&LIVE.cards[p.id].user_id)); Object.keys(byId).forEach(k=>{ if(byId[k].extra && !(LIVE.cards[k]&&LIVE.cards[k].user_id) && !(SBME&&SBME.card===k)) delete byId[k]; });
     let added=false;
     cards.forEach(c=>{ if(!c.extra || !c.user_id || !c.name) return; let p=byId[c.card_id];
       if(!p){ p={id:c.card_id, extra:true, yrs:[]}; D.people.push(p); byId[p.id]=p; added=true; }
@@ -1111,6 +1109,10 @@ async function loadLive(){
     LIVE.svc={}; VETS.clear(); svc.forEach(v=>{ LIVE.svc[v.card_id]=v; if(v.branch) VETS.set(v.card_id,v.branch); });
     // once someone owns their card, their own edits are what shows
     cards.forEach(c=>{ if(c.user_id && byId[c.card_id]){ FOUND[c.card_id]=1; NOW[c.card_id]={...(NOW[c.card_id]||{}), City:c.city||'', Work:c.work||'', Link:c.link||'', msg:c.about||''}; } });
+    // Knight's Circle set from an account replaces the older form entry
+    cards.forEach(c=>{ if(!c.user_id || c.circle==null || !byId[c.card_id]) return;
+      if(c.circle) CIRCLE[c.card_id]={tier:(CIRCLE[c.card_id]||{}).tier||'', offers:c.circle_offers||'', help:c.circle_help||'', work:c.work||''}; else delete CIRCLE[c.card_id]; });
+    if(!document.getElementById('v-circle').hidden) renderCircle();
     // RSVPs made from an account replace any older RSVP for the same person
     const att=window.YB_ATTENDEES=window.YB_ATTENDEES||[];
     cards.forEach(c=>{ if(!c.user_id || !c.rsvp || !byId[c.card_id]) return; const q=byId[c.card_id];
@@ -1157,6 +1159,8 @@ async function renderSignin(){
   }
   const head=`<p style="margin:0 0 14px">Signed in as <b>${esc(me.email)}</b>${me.admin?' · <span style="color:var(--brass)">Admin</span>':''} · <button class="linkbtn" type="button" id="siOut">Sign out</button></p>`;
   if(me.card && !byId[me.card]) await loadLive();
+  if(me.card && !byId[me.card]){ const {data:oc}=await SB.from('cards').select('*').eq('card_id',me.card).maybeSingle();
+    if(oc && oc.extra){ byId[oc.card_id]={id:oc.card_id, extra:true, yrs:[], name:oc.name, cls:oc.cls||'', portrait:oc.photo_url||'', pending:!oc.approved}; acctUI(me); } }
   if(!me.card || !byId[me.card]){
     const yrs=[]; for(let y=2015;y>=1935;y--) yrs.push([String(y),String(y)]);
     b.innerHTML=head+`<h3 style="margin:0 0 6px">In the yearbooks? Find your card</h3><p class="note" style="margin:0 0 8px">Type your name, then pick your card.</p>
@@ -1177,7 +1181,7 @@ async function renderSignin(){
       m.textContent='Making your page…';
       const {data,error}=await SB.rpc('create_own_card',{p_name:nm,p_cls:f.cls.value});
       if(error){ m.textContent='Something went wrong: '+error.message; return; }
-      if(data==='taken'){ m.textContent='This account already has a page.'; }
+      if(data==='taken'){ m.textContent='This account already has a page.'; } else SB.functions.invoke('notify-message',{body:{kind:'review'}}).catch(()=>{});
       await sbMe(); await loadLive(); renderSignin(); });
     document.getElementById('siOut').addEventListener('click',async()=>{ await SB.auth.signOut(); SBME=null; acctUI(null); renderSignin(); });
     return;
@@ -1185,8 +1189,8 @@ async function renderSignin(){
   const id=me.card, p=byId[id], first=p.name.split(' ')[0];
   const [{data:c},{data:acc},{data:svc}]=await Promise.all([SB.from('cards').select('*').eq('card_id',id).single(), SB.from('accomplishments').select('*').eq('card_id',id).order('id'), SB.from('service').select('*').eq('card_id',id).maybeSingle()]);
   const v=svc||{awards:[]}; const yr=x=>x==null?'':x;
-  const jumps=[['siMsgs','Messages'+(me.unread?` (${me.unread})`:'')],['siRsvp','RSVP'],['siPhoto','Photo'],['edNow','Now'],['siAcc','Accomplishments'],['edSvc','Military service'],['siAcct','Account']];
-  b.innerHTML=head+`<p class="hello" style="margin:-4px 0 4px">Welcome back, ${esc(first)}.</p><p style="margin:0 0 10px">Your page: <a href="#${esc(id)}">${esc(p.name)}</a>${p.staff?'':p.cls?' · Class of '+esc(p.cls):''} · <a href="#${esc(id)}">See it as classmates do</a></p>
+  const jumps=[['siMsgs','Messages'+(me.unread?` (${me.unread})`:'')],['siRsvp','RSVP'],['siPhoto','Photo'],['edNow','Now'],['siAcc','Accomplishments'],['edSvc','Military service'],['siCircle','Knight\'s Circle'],['siAcct','Account']];
+  b.innerHTML=head+(me.admin?'<div class="edf acctbox" id="siAdmin"><h3>Approvals</h3><div id="adBox"><p class="note">Loading…</p></div></div>':'')+(c.extra&&!c.approved?`<div class="mine-bar"><span><b>Your page is waiting for the organizer's approval.</b> Until then only you can see it, and messaging is off. Go ahead and fill it in.</span></div>`:'')+`<p class="hello" style="margin:-4px 0 4px">Welcome back, ${esc(first)}.</p><p style="margin:0 0 10px">Your page: <a href="#${esc(id)}">${esc(p.name)}</a>${p.staff?'':p.cls?' · Class of '+esc(p.cls):''} · <a href="#${esc(id)}">See it as classmates do</a></p>
     <div class="actions" style="margin:0 0 18px">${jumps.map(([k,t])=>`<button class="chip" type="button" data-jump="${k}">${t}</button>`).join('')}</div>
     <div class="edf" id="siMsgs"><h3>Messages</h3><div id="ibox"><p class="note">Loading…</p></div></div>
     <form id="siRsvp" class="edf acctbox"><h3>Reunion RSVP · May 14–16, 2027</h3>
@@ -1195,9 +1199,11 @@ async function renderSignin(){
       <p class="note" style="margin:0">Yes and Maybe put you on the public Who's Coming list with your photo.</p>
       <div><button class="btn pri" type="submit">Save RSVP</button> <span class="note" data-msg></span></div></form>
     <div class="edf" id="siPhoto"><h3>${p.extra?'Your photo':'A current photo'}</h3>
-      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${c.photo_url?`<img src="${esc(c.photo_url)}" alt="" style="width:110px;height:130px;object-fit:cover;border-radius:3px;border:1px solid #33405e">`:`<div class="noimg" style="width:110px;height:130px;aspect-ratio:auto;font-size:12px">No photo yet</div>`}
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${c.photo_url?`<img src="${esc(c.photo_url)}" alt="" style="width:110px;height:130px;object-fit:cover;border-radius:3px;border:1px solid #33405e">`:c.photo_pending?'':`<div class="noimg" style="width:110px;height:130px;aspect-ratio:auto;font-size:12px">No photo yet</div>`}
+      ${c.photo_pending?`<figure style="margin:0"><img src="${esc(c.photo_pending)}" alt="" style="width:110px;height:130px;object-fit:cover;border-radius:3px;border:2px dashed var(--brass);opacity:.85"><figcaption class="note" style="font-size:12px">Waiting for approval</figcaption></figure>`:''}
       <div style="display:grid;gap:8px"><p class="note" style="margin:0">${p.extra?'This is the photo on your page, the wall and the globe.':'Shown on your page next to your yearbook portrait, so classmates know you today.'}</p>
-      <div><label class="btn" style="cursor:pointer">${c.photo_url?'Replace photo':'Upload a photo'}<input type="file" id="phFile" accept="image/*" hidden></label>${c.photo_url?' <button class="btn" type="button" id="phDel">Remove</button>':''} <span class="note" id="phMsg"></span></div></div></div></div>
+      <p class="note" style="margin:0;font-size:12px">New photos show up once the organizer approves them, usually within a day.</p>
+      <div><label class="btn" style="cursor:pointer">${c.photo_url||c.photo_pending?'Replace photo':'Upload a photo'}<input type="file" id="phFile" accept="image/*" hidden></label>${c.photo_url||c.photo_pending?' <button class="btn" type="button" id="phDel">Remove</button>':''} <span class="note" id="phMsg"></span></div></div></div></div>
     ${p.extra?`<form id="edWho" class="edf"><h3>Name and class</h3><div class="g2"><label>Full name <input class="fin" name="name" maxlength="80" value="${esc(c.name||'')}" required></label>
       <label>Class year <input class="fin" name="cls" maxlength="20" value="${esc(c.cls||'')}"></label></div>
       <div><button class="btn pri" type="submit">Save</button> <span class="note" data-msg></span></div></form>`:''}
@@ -1220,6 +1226,7 @@ async function renderSignin(){
       <label>Awards and decorations, one per line (add a number for more than one, e.g. "Meritorious Service Medal 4") <textarea class="fin" name="awards" rows="4">${esc((v.awards||[]).map(a=>a.name+(a.count>1?' '+a.count:'')).join('\n'))}</textarea></label>
       <label class="chk"><input type="checkbox" name="feature"${v.feature?' checked':''}> Feature my service in the showcase</label>
       <div><button class="btn pri" type="submit">Save</button> <span class="note" data-msg></span></div></form>
+    ${circleFormHtml(c)}
     <div class="edf" id="siAcct"><h3>Account</h3><div class="acctbox">
       <form id="acEmail" style="display:grid;gap:6px"><label>Sign-in email <input class="fin" name="email" type="email" value="${esc(me.email)}" required></label>
         <div><button class="btn" type="submit">Change email</button> <span class="note" data-msg></span></div></form>
@@ -1230,7 +1237,12 @@ async function renderSignin(){
 }
 function wireEditor(me,id,p){
   const doneE=(f,err,ok)=>{ const m=f.querySelector('[data-msg]'); m.textContent=err?('Not saved: '+err.message):(ok||'Saved.'); if(!err) setTimeout(()=>m.textContent='',3000); };
-  loadInbox(me);
+  loadInbox(me); if(me.admin) loadAdmin(me);
+  const kc=document.getElementById('siCircle'); kc.addEventListener('submit',async e=>{ e.preventDefault();
+    const on=kc.circle.checked, offers=[...kc.querySelectorAll('[name=off]:checked')].map(x=>x.value).join(', '), help=kc.help.value.trim();
+    if(on && !offers && !help){ doneE(kc,{message:'pick at least one way you could help, or describe it'}); return; }
+    const {error}=await SB.from('cards').update({circle:on,circle_offers:offers||null,circle_help:help||null}).eq('card_id',id);
+    doneE(kc,error,on?'Saved. You\'re on the Knight\'s Circle page.':'Saved. You\'re off the Knight\'s Circle page.'); if(!error) loadLive(); });
   document.getElementById('siRsvp').addEventListener('submit',async e=>{ e.preventDefault(); const f=e.target;
     const {error}=await SB.from('cards').update({rsvp:f.rsvp.value||null,rsvp_guests:+f.guests.value||0}).eq('card_id',id);
     doneE(f,error,f.rsvp.value==='yes'?'Saved. You\'re on the Who\'s Coming list.':f.rsvp.value==='maybe'?'Saved. You\'re on the list as a maybe.':'Saved.'); if(!error) loadLive(); });
@@ -1240,10 +1252,10 @@ function wireEditor(me,id,p){
   const phMsg=document.getElementById('phMsg');
   document.getElementById('phFile').addEventListener('change',async e=>{ const file=e.target.files[0]; if(!file) return;
     phMsg.textContent='Uploading…';
-    try{ await setPhoto(me,id,file); phMsg.textContent='Saved.'; await loadLive(); renderSignin(); }
+    try{ await setPhoto(me,id,file); phMsg.textContent='Sent for approval.'; await loadLive(); renderSignin(); }
     catch(err){ phMsg.textContent='Could not upload: '+(err.message||err); } });
   const pd=document.getElementById('phDel'); if(pd) pd.addEventListener('click',async()=>{ if(!confirm('Remove your photo?')) return;
-    await clearPhotos(me); const {error}=await SB.from('cards').update({photo_url:null}).eq('card_id',id);
+    await clearPhotos(me); const {error}=await SB.from('cards').update({photo_url:null,photo_pending:null}).eq('card_id',id);
     if(error){ phMsg.textContent='Not removed: '+error.message; return; } await loadLive(); renderSignin(); });
   document.getElementById('acEmail').addEventListener('submit',async e=>{ e.preventDefault(); const f=e.target, em=f.email.value.trim(); if(em.toLowerCase()===me.email.toLowerCase()) return;
     const {error}=await SB.auth.updateUser({email:em},{emailRedirectTo:location.origin+'/#signin'});
@@ -1275,8 +1287,10 @@ function wireEditor(me,id,p){
     f.remove(); loadLive(); });
 }
 // ---- photos ----
+const photoPath=u=>{ const m=String(u||'').match(/\/object\/public\/photos\/(.+)$/); return m?decodeURIComponent(m[1]):''; };
 async function clearPhotos(me, keep){
-  const {data}=await SB.storage.from('photos').list(me.uid); const old=(data||[]).map(o=>me.uid+'/'+o.name).filter(x=>x!==keep);
+  keep=[].concat(keep||[]);
+  const {data}=await SB.storage.from('photos').list(me.uid); const old=(data||[]).map(o=>me.uid+'/'+o.name).filter(x=>!keep.includes(x));
   if(old.length) await SB.storage.from('photos').remove(old);
 }
 async function setPhoto(me,id,file){
@@ -1287,8 +1301,10 @@ async function setPhoto(me,id,file){
   const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86)); const path=`${me.uid}/photo-${Date.now()}.jpg`;
   const up=await SB.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'}); if(up.error) throw up.error;
   const url=SB.storage.from('photos').getPublicUrl(path).data.publicUrl;
-  const {error}=await SB.from('cards').update({photo_url:url}).eq('card_id',id); if(error) throw error;
-  await clearPhotos(me,path);
+  const {data:cur}=await SB.from('cards').select('photo_url').eq('card_id',id).single();
+  const {error}=await SB.from('cards').update({photo_pending:url}).eq('card_id',id); if(error) throw error;
+  await clearPhotos(me,[path, photoPath(cur&&cur.photo_url)]);
+  SB.functions.invoke('notify-message',{body:{kind:'review'}}).catch(()=>{});
 }
 // ---- claim a yearbook card while signed in ----
 async function claimFromCard(cid, msgEl){
@@ -1319,7 +1335,7 @@ function openMsg(to){
 }
 async function sendMsg(to,body){
   const {data,error}=await SB.from('contacts').insert({from_card:SBME.card,to_card:to,body}).select('id').single();
-  if(error) return /limit/.test(error.message)?'you\'ve hit today\'s limit of 30 messages.':/cannot message/.test(error.message)?'this person isn\'t accepting messages from you.':error.message;
+  if(error) return /waiting for approval/.test(error.message)?'your page is waiting for the organizer\'s approval. You can send messages once it\'s approved.':/limit/.test(error.message)?'you\'ve hit today\'s limit of 30 messages.':/cannot message/.test(error.message)?'this person isn\'t accepting messages from you.':error.message;
   const me=byId[SBME.card]; SB.functions.invoke('notify-message',{body:{id:data.id, from_name:me?me.name:''}}).catch(()=>{});
   return '';
 }
@@ -1349,6 +1365,25 @@ async function loadInbox(me){
 }
 document.addEventListener('click',e=>{ const j=e.target.closest('[data-jump]'); if(!j) return;
   const el=document.getElementById(j.dataset.jump); if(el){ e.preventDefault(); el.scrollIntoView({behavior:'smooth',block:'start'}); } else SI_JUMP=j.dataset.jump; });
+async function loadAdmin(me){
+  const box=document.getElementById('adBox'); if(!box) return;
+  const {data:q,error}=await SB.rpc('admin_queue'); if(error){ box.innerHTML='<p class="note">Could not load: '+esc(error.message)+'</p>'; return; }
+  me.queue=q; me.qn=(q.pages||[]).length+(q.photos||[]).length; acctUI(me);
+  const d=t=>t?new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+  const img=(u,dash)=>u?`<img src="${esc(u)}" alt="" style="width:70px;height:84px;object-fit:cover;border-radius:3px;${dash?'border:2px dashed var(--brass)':'border:1px solid #33405e'}">`:'<div class="noimg" style="width:70px;height:84px;aspect-ratio:auto;font-size:11px">No photo</div>';
+  const row=(inner,card,what)=>`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #2a3756;border-radius:4px;padding:8px">${inner}<span style="margin-left:auto;display:flex;gap:6px"><button class="btn pri" type="button" data-ad="${esc(card)}|${what}|1">Approve</button><button class="btn" type="button" data-ad="${esc(card)}|${what}|0">Reject</button></span></div>`;
+  const P=q.pages||[], F=q.photos||[], V=q.reviews||[];
+  box.innerHTML=`<p class="note" style="margin:0 0 8px">New pages from people not in the yearbooks, and new photos, stay hidden until you approve them. You get an email when something is waiting.</p>
+    <h4 style="margin:6px 0">New pages · ${P.length}</h4>${P.length?`<div style="display:grid;gap:6px">${P.map(x=>row(`${img(x.photo,1)}<span><b>${esc(x.name||'')}</b>${x.cls?' · Class of '+esc(x.cls):''}<small class="note" style="display:block">${esc(x.email||'')} · ${d(x.created_at)}</small><small class="note" style="display:block">Not in the yearbooks. Rejecting deletes the page.</small></span>`,x.card_id,'page')).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
+    <h4 style="margin:14px 0 6px">New photos · ${F.length}</h4>${F.length?`<div style="display:grid;gap:6px">${F.map(x=>{ const q2=byId[x.card_id]; return row(`${x.current?img(x.current):''}${img(x.photo,1)}<span><b>${esc((q2&&q2.name)||x.name||x.card_id)}</b>${q2&&!q2.extra?`<small class="note" style="display:block">Yearbook card</small>`:''}<small class="note" style="display:block">${esc(x.email||'')}</small>${x.current?'<small class="note" style="display:block">Left: current · right: new</small>':''}</span>`,x.card_id,'photo'); }).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
+    ${V.length?`<h4 style="margin:14px 0 6px">Claim disputes and account deletions · ${V.length}</h4><div style="display:grid;gap:4px">${V.map(r=>`<div class="note" style="font-size:14px">${esc(d(r.created_at))} · <b>${esc(r.reason||'')}</b> · ${byId[r.card_id]?`<a href="#${esc(r.card_id)}">${esc(byId[r.card_id].name)}</a>`:esc(r.card_id||'')} · ${esc(r.email||'')}</div>`).join('')}</div>`:''}`;
+  box.onclick=async e=>{ const bt=e.target.closest('[data-ad]'); if(!bt) return; const [card,what,ok]=bt.dataset.ad.split('|');
+    if(ok==='0' && !confirm(what==='page'?'Reject and delete this page?':'Reject this photo?')) return;
+    bt.disabled=true; const item=(what==='page'?P:F).find(x=>x.card_id===card);
+    const {error}=await SB.rpc('admin_decide',{p_card:card,p_what:what,p_ok:ok==='1'}); if(error){ toast(error.message); bt.disabled=false; return; }
+    if(ok==='0' && item && item.photo){ const pth=photoPath(item.photo); if(pth) await SB.storage.from('photos').remove([pth]); }
+    await loadLive(); loadAdmin(me); };
+}
 function accForm(a){ return `<form class="edf acf"${a.id?` data-id="${a.id}"`:''}>
   <div class="g2"><label>Category <select class="fin" name="category">${optsHtml(ACC_CATS,a.category||'professional')}</select></label>
   <label>Title <input class="fin" name="title" maxlength="120" value="${esc(a.title||'')}" placeholder="e.g. Founded Acme Rigging"></label>
