@@ -1431,30 +1431,34 @@ function admSummary(){
   const memids=new Set([...P.filter(p=>p.mem).map(p=>p.id), ...recent.filter(r=>r.type==='memorial'&&r.appr!=='n').map(r=>r.id)]);
   for(const r of recent) if(r.type==='lead'&&r.id&&!memids.has(r.id)&&!ADM.dis.has(r.row)&&/deceas|passed away|passed on|obituar|\bdied\b|\bRIP\b|memoriam|funeral/i.test(`${r.msg} ${r.det}`))
     pending.push({...r,type:'possible-memorial',obit:(`${r.msg} ${r.det}`.match(/https?:\/\/\S+/)||[''])[0]});
+  if(!ADM.S) (window.YB_ATTENDEES||[]).forEach(a=>{ const key=a.id||('n:'+anorm(a.name)+a.cls); if(!att.has(key)) att.set(key,{src:'form',id:a.id||'',card:a.id&&byId[a.id]?byId[a.id].name:'',name:a.name,cls:a.cls,coming:a.note==='maybe'?'Maybe':'Yes',email:'',phone:'',city:(NOW[a.id]||{}).City||'',work:'',priv:false}); });
   // account RSVPs override form RSVPs for the same person
-  for(const m of ADM.M){ if(!m.rsvp) continue; const key=m.card_id; for(const [k,v] of att) if(v.id===m.card_id) att.delete(k);
+  for(const m of ADM.M){ if(!m.account||!m.rsvp) continue; const key=m.card_id; for(const [k,v] of att) if(v.id===m.card_id) att.delete(k);
     const q=byId[m.card_id]; att.set(key,{src:'account',id:m.card_id,card:q?q.name:m.name,name:q?q.name:m.name,cls:q?q.cls:m.cls,coming:m.rsvp==='yes'?'Yes':m.rsvp==='maybe'?'Maybe':'No',guests:m.guests||0,email:m.email,phone:'',city:m.city||'',work:m.work||'',ts:m.rsvp_at,priv:false}); }
   const rsvps=[...att.values()].sort((a,b)=>({yes:0,maybe:1}[String(a.coming).toLowerCase()]??2)-({yes:0,maybe:1}[String(b.coming).toLowerCase()]??2)||String(a.name).localeCompare(String(b.name)));
-  const cadets=P.filter(p=>!p.staff), acctIds=new Set(ADM.M.map(m=>m.card_id));
-  const found=new Set([...Object.keys(claimed),...Object.keys(leads),...rsvps.map(a=>a.id).filter(Boolean),...acctIds]);
+  const cadets=P.filter(p=>!p.staff), acctIds=new Set(ADM.M.filter(m=>m.account).map(m=>m.card_id));
+  // registered = has an account, or claimed their card through the forms (from the sheet when loaded, else the public data)
+  const regIds=new Set([...ADM.M.map(m=>m.card_id),...Object.keys(claimed),...Object.entries(FOUND).filter(([k,v])=>v===1).map(([k])=>k)].filter(id=>byId[id]));
+  ADM.reg=regIds;
+  const found=new Set([...regIds,...Object.keys(leads),...Object.entries(FOUND).map(([k])=>k),...rsvps.map(a=>a.id).filter(Boolean)]);
   const byCls={}; cadets.forEach(p=>{ if(p.mem||!p.cls) return; const c=byCls[p.cls]=byCls[p.cls]||[0,0]; c[0]++; if(found.has(p.id)) c[1]++; });
   const cnt=k=>rsvps.filter(a=>String(a.coming).toLowerCase()===k).length;
   return {recent:recent.reverse(),pending:pending.reverse(),rsvps,byCls,claimed,leads,
     t:{cadets:cadets.length,staff:P.length-cadets.length,mem:P.filter(p=>p.mem).length,found:[...found].filter(id=>byId[id]&&!byId[id].staff).length,
-       accounts:ADM.M.length,claimed:Object.keys(claimed).length,leads:Object.keys(leads).length,coming:cnt('yes'),maybe:cnt('maybe'),
+       accounts:acctIds.size,registered:regIds.size,claimed:Object.keys(claimed).length,leads:Object.keys(leads).length||Object.values(FOUND).filter(v=>v==='lead').length,coming:cnt('yes'),maybe:cnt('maybe'),
        guests:rsvps.filter(a=>String(a.coming).toLowerCase()==='yes').reduce((s,a)=>s+(+a.guests||0),0),
-       pend:pending.length+(ADM.Q.pages||[]).length+(ADM.Q.photos||[]).length, vets:ADM.M.filter(m=>m.branch).length, circle:Object.keys(CIRCLE).length+CIRCLE_X.length}};
+       pend:pending.length+(ADM.Q.pages||[]).length+(ADM.Q.photos||[]).length, vets:ADM.M.filter(m=>m.account&&m.branch).length, circle:Object.keys(CIRCLE).length+CIRCLE_X.length}};
 }
 const admStat=(n,l,tab)=>`<button class="admstat" type="button"${tab?` data-admtab="${tab}"`:''}><b>${n}</b><span>${l}</span></button>`;
 function admOverview(){
   const s=ADM.sum, t=s.t, tr=admTrafficCalc();
   const cls=Object.entries(s.byCls).sort((a,b)=>a[0].localeCompare(b[0]));
-  return `<div class="admstats">${admStat(t.pend,'waiting for you','approvals')}${admStat(t.coming,'coming'+(t.guests?` (+${t.guests} guests)`:''),'rsvps')}${admStat(t.maybe,'maybe','rsvps')}${admStat(t.found,'of '+t.cadets+' cadets found')}${admStat(t.accounts,'signed-up members','members')}${admStat(t.claimed,'cards claimed (forms)')}${admStat(t.leads,'leads sent')}${admStat(t.vets,'veterans')}${admStat(t.circle,'Knight\'s Circle')}${admStat(t.mem,'in memoriam')}${tr?admStat(tr.u7,'visitors, last 7 days','traffic'):''}</div>
+  return `<div class="admstats">${admStat(t.pend,'waiting for you','approvals')}${admStat(t.coming,'coming'+(t.guests?` (+${t.guests} guests)`:''),'rsvps')}${admStat(t.maybe,'maybe','rsvps')}${admStat(t.found,'of '+t.cadets+' cadets found')}${admStat(admMemberRows().length,'registered','members')}${admStat(t.accounts,'with accounts (signed in)','members')}${admStat(t.leads,'leads sent')}${admStat(t.vets,'veterans')}${admStat(t.circle,'Knight\'s Circle')}${admStat(t.mem,'in memoriam')}${tr?admStat(tr.u7,'visitors, last 7 days','traffic'):''}</div>
     <h3>Found, by class</h3><div class="admcls">${cls.map(([c,[n,f]])=>`<div><span>${esc(c)}</span><i style="--w:${n?Math.round(f/n*100):0}%"></i><small>${f}/${n}</small></div>`).join('')}</div>
     <h3>Latest activity</h3>${admRecent(12)}`;
 }
 function admRecent(n){
-  const acc=ADM.M.map(m=>({ts:m.joined,line:`<b>${esc((byId[m.card_id]||m).name||m.email)}</b> signed up${m.extra?' (not in the yearbooks)':''}`}));
+  const acc=ADM.M.filter(m=>m.account).map(m=>({ts:m.joined,line:`<b>${esc((byId[m.card_id]||m).name||m.email)}</b> signed up${m.extra?' (not in the yearbooks)':''}`}));
   const frm=ADM.sum.recent.slice(0,40).map(r=>({ts:r.ts,line:`<b>${esc(r.name||r.card||'')}</b> · ${esc(r.type)}${r.card&&r.card!==r.name?' on '+esc(r.card):''}${r.msg?` · <span class="note">${esc(String(r.msg).slice(0,90))}</span>`:''}`}));
   const all=[...acc,...frm].filter(x=>x.ts).sort((a,b)=>new Date(b.ts)-new Date(a.ts)).slice(0,n);
   return `<div class="admlist">${all.map(x=>`<div><small class="note">${esc(new Date(x.ts).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small> ${x.line}</div>`).join('')||'<p class="note">Nothing yet.</p>'}</div>`;
@@ -1471,10 +1475,20 @@ function admApprovals(){
     <h3>Mark someone in memoriam</h3><div class="admact" style="flex-wrap:wrap"><input class="fin" id="memQ" placeholder="Name on the site" list="memList" style="flex:2"><datalist id="memList">${D.people.filter(p=>!p.mem).map(p=>`<option value="${esc(p.name)}${p.staff?' (staff)':p.cls?' ('+esc(p.cls)+')':''}">`).join('')}</datalist>
       <input class="fin" id="memY" placeholder="Years, e.g. 1962–2019"><input class="fin" id="memO" placeholder="Obituary link"><button class="btn pri" type="button" id="memGo">Mark in memoriam</button></div>`;
 }
+function admMemberRows(){
+  const byCard=new Map(ADM.M.map(m=>[m.card_id,m]));
+  const att=new Map((window.YB_ATTENDEES||[]).filter(a=>a.id).map(a=>[a.id,a.note==='maybe'?'maybe':'yes']));
+  const rows=[...ADM.reg].map(id=>{ const m=byCard.get(id)||{card_id:id,account:false}, q=byId[id]||{};
+    return {...m, nm:q.name||m.name||id, cl:q.staff?'Staff':(q.cls||m.cls||''), how:m.account?'Account':'Form',
+      rsvpX:m.account?(m.rsvp||''):(att.get(id)||''), cityX:m.city||(NOW[id]||{}).City||''}; });
+  ADM.M.filter(m=>m.account&&!ADM.reg.has(m.card_id)).forEach(m=>rows.push({...m,nm:m.name||m.email,cl:m.cls||'',how:'Account',rsvpX:m.rsvp||'',cityX:m.city||''}));
+  return rows.sort((a,b)=>(a.how===b.how?0:a.how==='Account'?-1:1)||surname(a.nm).localeCompare(surname(b.nm)));
+}
 function admMembers(){
-  const br=b=>(BR_STYLE[b]||[])[1]||'';
-  return `<p class="note">Everyone with an account. Emails are private to you.</p><div class="admtbl"><table><thead><tr><th>Name</th><th>Class</th><th>Email</th><th>Joined</th><th>Last in</th><th>RSVP</th><th>City</th><th>Vet</th><th>Circle</th><th>Acc.</th><th>Msgs sent</th></tr></thead><tbody>
-    ${ADM.M.map(m=>{ const q=byId[m.card_id]; return `<tr><td>${q?`<a href="#${esc(m.card_id)}">${esc(q.name)}</a>`:esc(m.name||m.card_id)}${m.extra?` <small class="note">${m.approved?'not in yearbooks':'awaiting approval'}</small>`:''}</td><td>${esc((q&&q.staff)?'Staff':(q?q.cls:m.cls)||'')}</td><td>${esc(m.email||'')}</td><td>${m.joined?esc(new Date(m.joined).toLocaleDateString('en-US',{month:'short',day:'numeric'})):''}</td><td>${m.last_sign_in?esc(new Date(m.last_sign_in).toLocaleDateString('en-US',{month:'short',day:'numeric'})):''}</td><td>${esc(m.rsvp||'')}${m.guests?' +'+m.guests:''}</td><td>${esc(m.city||'')}</td><td>${br(m.branch)}</td><td>${m.circle?'✓':''}</td><td>${m.acc||''}</td><td>${m.sent||''}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const br=b=>(BR_STYLE[b]||[])[1]||'', R=admMemberRows(), d=t=>t?esc(new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'})):'';
+  const na=R.filter(r=>r.how==='Account').length;
+  return `<p class="note">${R.length} registered: ${na} with accounts, ${R.length-na} through the forms (not signed in yet). Emails are private to you.${ADM.S?'':' Form registrants\' phone numbers and some emails come from the Google Sheet, which isn\'t connected yet.'}</p><div class="admtbl"><table><thead><tr><th>Name</th><th>Class</th><th>How</th><th>Email</th><th>Joined</th><th>Last in</th><th>RSVP</th><th>City</th><th>Vet</th><th>Circle</th><th>Msgs sent</th></tr></thead><tbody>
+    ${R.map(m=>`<tr><td><a href="#${esc(m.card_id)}">${esc(m.nm)}</a>${m.extra?` <small class="note">${m.approved?'not in yearbooks':'awaiting approval'}</small>`:''}</td><td>${esc(m.cl)}</td><td>${m.how}</td><td>${esc(m.email||'')}</td><td>${d(m.joined)}</td><td>${d(m.last_sign_in)}</td><td>${esc(m.rsvpX)}${m.guests?' +'+m.guests:''}</td><td>${esc(m.cityX)}</td><td>${br(m.branch)}</td><td>${m.circle?'✓':''}</td><td>${m.sent||''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function admRsvps(){
   const R=ADM.sum.rsvps;
@@ -1510,7 +1524,7 @@ function admExport(){
 function admCsv(kind){
   const q=v=>{ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
   let rows=[];
-  if(kind==='members') rows=[['Name','Class','Email','Joined','Last sign-in','RSVP','Guests','City','Work','Branch','Rank','Circle','Not in yearbooks','Approved','Card ID'],...ADM.M.map(m=>{ const p=byId[m.card_id]; return [p?p.name:m.name,p?(p.staff?'Staff':p.cls):m.cls,m.email,m.joined,m.last_sign_in,m.rsvp,m.guests,m.city,m.work,(BR_STYLE[m.branch]||[])[1]||'',m.rank,m.circle?'yes':'',m.extra?'yes':'',m.approved?'yes':'no',m.card_id]; })];
+  if(kind==='members') rows=[['Name','Class','How registered','Email','Joined','Last sign-in','RSVP','Guests','City','Work','Branch','Rank','Circle','Not in yearbooks','Card ID'],...admMemberRows().map(m=>[m.nm,m.cl,m.how,m.email,m.joined,m.last_sign_in,m.rsvpX,m.guests,m.cityX,m.work,(BR_STYLE[m.branch]||[])[1]||'',m.rank,m.circle?'yes':'',m.extra?'yes':'',m.card_id])];
   if(kind==='rsvps') rows=[['Coming','Name','Class','Guests','Email','Phone','City','Work','Source','Private','Card ID'],...ADM.sum.rsvps.map(a=>[a.coming,a.name,a.cls,a.guests||'',a.email,a.phone,a.city,a.work,a.src,a.priv?'yes':'',a.id])];
   if(kind==='responses') rows=ADM.S?(ADM.S.responses||[]).map(r=>r.slice(1)):[];
   const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
