@@ -343,6 +343,13 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
     <div id="circleList"></div>
   </section>
 
+  <section id="v-signin" hidden>
+    <div style="max-width:560px;margin:30px auto;background:var(--navy-2);border:1px solid #2a3756;border-radius:6px;padding:26px 28px">
+      <h2 style="margin:0 0 6px;font-family:var(--head,inherit);letter-spacing:.04em">Sign in</h2>
+      <div id="siBody"><p class="note">Loading…</p></div>
+    </div>
+  </section>
+
   <section id="v-globe" hidden>
     <div class="bar" style="justify-content:space-between"><p class="note" style="margin:0">Where NYMA cadets and faculty are now. Every pin is someone who claimed their card and told us their city. Claim yours to add your pin.</p></div>
     <div class="ccount" id="globeCount"></div>
@@ -910,8 +917,8 @@ function renderFaculty(){
 }
 function show(v){
   document.body.dataset.v = v;
-  ['wall','book','coming','faculty','circle','globe'].forEach(x => document.getElementById('v-'+x).hidden = x!==v);
-  document.getElementById('hero').hidden = v==='book' || v==='coming' || v==='circle' || v==='globe';
+  ['wall','book','coming','faculty','circle','globe','signin'].forEach(x => document.getElementById('v-'+x).hidden = x!==v);
+  document.getElementById('hero').hidden = v==='book' || v==='coming' || v==='circle' || v==='globe' || v==='signin';
   document.getElementById('who').hidden = !(v==='wall' || v==='faculty');
   document.getElementById('years').hidden = !(v==='wall' || v==='faculty');
   document.querySelectorAll('[data-who]').forEach(a => a.setAttribute('aria-selected', a.dataset.who===v));
@@ -920,6 +927,7 @@ function show(v){
   if (v==='circle') renderCircle();
   if (v==='faculty') renderFaculty();
   if (v==='globe') renderGlobe();
+  if (v==='signin') renderSignin();
   document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v===v) || a.dataset.v===v && a.setAttribute('aria-current','page'));
   document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   if (v==='book') renderSpread();
@@ -1009,10 +1017,42 @@ async function renderGlobe(){
   NGLOBE.htmlElementsData([{...HQ,hq:1},...G]).arcsData(far).ringsData([HQ,...G]);
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('#globeList [data-id]'); if(b) location.hash=b.dataset.id; });
+
+// ---- Accounts (Supabase). Hidden route #signin while this is being built. ----
+const SB_URL='https://guadvgbsozftvlsfzwvx.supabase.co', SB_KEY='sb_publishable_fMOLI0xTYCSkgW4IkduuxA_klSEKfjA';
+let SB=null, SB_LOADING=null, SBME=null;
+function sbLoad(){ return SB_LOADING || (SB_LOADING=new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src='vendor/supabase.js'; sc.onload=()=>{ SB=supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true}}); ok(SB); }; sc.onerror=no; document.head.appendChild(sc); })); }
+async function sbMe(){
+  await sbLoad(); const {data:{session}}=await SB.auth.getSession(); if(!session){ SBME=null; return null; }
+  const [lk,ad]=await Promise.all([SB.rpc('link_my_card'), SB.rpc('is_admin')]);
+  SBME={email:session.user.email, card:lk.data||null, admin:!!ad.data}; return SBME;
+}
+async function renderSignin(){
+  const b=document.getElementById('siBody'); b.innerHTML='<p class="note">Loading…</p>';
+  let me=null; try{ me=await sbMe(); }catch(e){ b.innerHTML='<p class="note">Sign-in is not reachable right now. Please try again shortly.</p>'; return; }
+  if(!me){
+    b.innerHTML=`<p class="note" style="margin:0 0 14px">Enter your email and we'll send you a sign-in link. No password. If you registered your card before, use that same email and your card is yours automatically.</p>
+      <form id="siForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="siEmail" type="email" required placeholder="you@example.com" autocomplete="email" style="flex:1;min-width:220px;padding:10px 12px;border-radius:4px;border:1px solid #2a3756;background:#0b1220;color:var(--ink);font:inherit"><button class="btn" type="submit">Send sign-in link</button></form>
+      <p class="note" id="siMsg" style="margin-top:12px"></p>`;
+    document.getElementById('siForm').addEventListener('submit',async ev=>{ ev.preventDefault(); const em=document.getElementById('siEmail').value.trim(), msg=document.getElementById('siMsg');
+      msg.textContent='Sending…';
+      const {error}=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+'/#signin'}});
+      msg.textContent= error ? ('Could not send the link: '+error.message) : 'Check your email for the sign-in link. Open it on this same device and browser.'; });
+    return;
+  }
+  const card=me.card && byId[me.card];
+  b.innerHTML=`<p style="margin:0 0 10px">Signed in as <b>${esc(me.email)}</b>${me.admin?' · <span style="color:var(--brass)">Admin</span>':''}</p>
+    ${card?`<p style="margin:0 0 14px">Your card: <a href="#${esc(card.id)}">${esc(card.name)}</a>${card.cls&&!card.staff?' · Class of '+esc(card.cls):''}</p>`
+          :`<p class="note" style="margin:0 0 14px">No card is linked to this email yet. Claiming a card from here is coming next.</p>`}
+    <button class="btn" type="button" id="siOut">Sign out</button>`;
+  document.getElementById('siOut').addEventListener('click',async()=>{ await SB.auth.signOut(); SBME=null; renderSignin(); });
+}
+// Finish a sign-in when the email link lands (?code=...), then show the sign-in page.
+if(/[?&]code=/.test(location.search)){ sbLoad().then(async()=>{ await SB.auth.getSession(); history.replaceState(null,'',location.pathname+'#signin'); if(location.hash==='#signin') renderSignin(); }); }
 function route(){
   const h = decodeURIComponent(location.hash.slice(1));
   if (byId[h]) { show('wall'); openCard(h); return; }
-  show(['wall','book','coming','faculty','circle','globe'].includes(h) ? h : 'wall');
+  show(['wall','book','coming','faculty','circle','globe','signin'].includes(h) ? h : 'wall');
 }
 window.addEventListener('hashchange', route);
 function turnPage(d){
