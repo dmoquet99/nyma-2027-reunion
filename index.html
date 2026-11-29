@@ -461,11 +461,13 @@ const dlg = document.getElementById('dlg');
 function openCard(id){
   const p = byId[id], t = tagged(id), m = maybes(id), notes = (window.YB_NOTES||{})[id] || [];
   const first = p.name.split(' ')[0], mine = !!(SBME && SBME.card===id), owned = !!(LIVE.cards[id] && LIVE.cards[id].user_id), lc = LIVE.cards[id]||{};
-  const canClaim = !owned && !p.extra && !(SBME && SBME.card);
+  const registered = owned || FOUND[id]===1 || MSGABLE.has(id), canMsg = owned || MSGABLE.has(id);
+  const canClaim = !registered && !p.extra && !(SBME && SBME.card);
   const acts = mine ? `<button class="btn" data-circle="${p.id}">${CIRCLE[id] ? 'Update my Knight\'s Circle info' : 'Join the Knight\'s Circle'}</button>`
-    : (owned ? `<button class="btn pri" data-msgto="${p.id}">Message ${esc(first)}</button>` : '')
-      + (canClaim ? `<button class="btn${owned?'':' pri'}" data-act="me">This is me</button>` : '')
-      + (!owned && !p.extra ? `<button class="btn" data-act="lead">I know where they are</button>` : '')
+    : (canMsg ? `<button class="btn pri" data-msgto="${p.id}">Message ${esc(first)}</button>` : '')
+      + (canClaim ? `<button class="btn${canMsg?'':' pri'}" data-act="me">This is me</button>` : '')
+      + (registered && !owned && !SBME ? `<a class="btn" href="#signin">This is me: sign in</a>` : '')
+      + (!registered && !p.extra ? `<button class="btn" data-act="lead">I know where they are</button>` : '')
       + '';
   document.getElementById('card').innerHTML = `
   <div class="left">${VETS.has(p.id)?`<div style="position:relative">${vCorner(p.id)}`:''}${p.portrait ? `<img id="mainPort" class="${vCls(p.id).trim()}"${vSty(p.id)} src="${pic(p)}" alt="${esc(p.name)}${p.extra?'':', yearbook portrait'}" data-port="${p.id}" data-pg="${((p.yrs||[]).find(y=>y.img===p.portrait)||{}).page||''}" title="See this page in the yearbook" style="cursor:pointer">` : `<div class="noimg">${p.extra?'No photo yet':'Photo not available in the book'}</div>`}${VETS.has(p.id)?'</div>':''}
@@ -1100,8 +1102,11 @@ const RANKS=(()=>{ const off=['Second Lieutenant','First Lieutenant','Captain','
 const rankTitle=(b,code)=>((RANKS[b]||[]).find(r=>r[0]===code)||[])[1]||code||'';
 const optsHtml=(list,val,blank)=>(blank?`<option value="">${blank}</option>`:'')+list.map(([v,t])=>`<option value="${esc(v)}"${v===val?' selected':''}>${esc(t)}</option>`).join('');
 async function sbRest(path){ const r=await fetch(SB_URL+'/rest/v1/'+path,{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}}); if(!r.ok) throw new Error(r.status); return r.json(); }
+const MSGABLE=new Set();
 async function loadLive(){
   try{
+    fetch(SB_URL+'/rest/v1/rpc/messageable_cards',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:'{}'})
+      .then(r=>r.ok?r.json():[]).then(a=>{ MSGABLE.clear(); (a||[]).forEach(x=>MSGABLE.add(typeof x==='string'?x:Object.values(x)[0])); if(dlg.open && dlg.dataset.id && byId[dlg.dataset.id] && !document.getElementById('f')) openCard(dlg.dataset.id); }).catch(()=>{});
     const [cards,acc,svc]=await Promise.all([sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help'),sbRest('accomplishments?select=*&order=start_year.desc.nullslast,id.desc'),sbRest('service?select=*')]);
     LIVE.cards={}; cards.forEach(c=>LIVE.cards[c.card_id]=c);
     // pages made by people who aren't in the yearbooks
@@ -1331,7 +1336,7 @@ function openMsg(to){
   if(!SBME.card){ dlg.close(); location.hash='signin'; toast('Set up your page first, so '+first+' knows who is writing.'); return; }
   dlg.dataset.id=to;
   document.getElementById('card').innerHTML=formShell(q,'Message',`Message ${q.name}`,
-    `${esc(first)} gets an email saying you wrote, with your message, and replies here on the site. Neither of you sees the other's email address unless you share it.`,
+    `${esc(first)} gets an email with your message and replies here on the site${(LIVE.cards[to]&&LIVE.cards[to].user_id)?'':`. ${esc(first)} registered before accounts existed, so the reply comes once ${esc(first)} signs in with that email`}. Neither of you sees the other's email address unless you share it.`,
     `<label>Your message<textarea id="mBody" class="fin" rows="7" maxlength="2000" required></textarea></label>`,'Send');
   document.getElementById('f').addEventListener('submit',async e=>{ e.preventDefault(); const btn=document.getElementById('f_btn'), out=document.getElementById('out'), body=document.getElementById('mBody').value.trim();
     if(!body) return; btn.disabled=true; out.innerHTML='<p class="note">Sending…</p>';
