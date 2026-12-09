@@ -213,6 +213,9 @@ h2.dept small{color:var(--muted);font-size:12px;letter-spacing:0}
 .coming{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .att{display:flex;gap:10px;align-items:center;background:var(--navy-2);border:1px solid #26324d;border-radius:4px;padding:8px;color:inherit;text-align:left}
 .att .stay{display:block;color:var(--brass);font-size:12px;margin-top:2px}
+.mentd>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border:2px solid var(--brass);border-radius:6px;background:#141f38;color:var(--ink);font-size:16px;font-weight:700}
+.mentd>summary::-webkit-details-marker{display:none}.mentd>summary small{color:var(--brass);font-weight:400;font-size:13px;margin-left:8px}
+.mentd>summary::after{content:'Show ▾';color:var(--brass);font-size:13px;font-weight:400;white-space:nowrap;margin-left:auto}.mentd[open]>summary::after{content:'Hide ▴'}
 .hotel>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border:2px solid var(--brass);border-radius:6px;background:#141f38;color:var(--ink);font-size:18px;font-weight:700}
 .hotel>summary::-webkit-details-marker{display:none}.hotel>summary small{color:var(--brass);font-weight:400;font-size:14px}
 .hotel>summary::after{content:'Show details ▾';color:var(--brass);font-size:14px;font-weight:400;white-space:nowrap}.hotel[open]>summary::after{content:'Hide ▴'}
@@ -465,7 +468,7 @@ function gotoText(pg, r){ curPage = pg; pendingMark = {pg, r}; location.hash = '
 function mentHtml(id){
   const ms=(D.mentions||{})[id]||[]; if(!ms.length) return '';
   const hl=(c,w)=>{ const e=esc(c); const ww=esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); return ww? e.replace(new RegExp('\\b('+ww+')\\b','i'),'<mark>$1</mark>') : e; };
-  return `<div class="sec"><h3>Mentioned in the yearbook · <b>${ms.length}</b></h3><div class="ments">${ms.map((m,i)=>`<button class="mn" data-mi="${i}"><small>${bookOf(m.pg)} Shrapnel · spread ${m.pg}</small><span>…${hl(m.c,m.w)}…</span></button>`).join('')}</div><p class="note" style="margin:6px 0 0">Found by reading the yearbook text. Tap one to see it on the page.</p></div>`;
+  return `<div class="sec"><details class="mentd"><summary>Mentioned in the yearbook <small>${ms.length} mention${ms.length>1?'s':''}</small></summary><div class="ments" style="margin-top:10px">${ms.map((m,i)=>`<button class="mn" data-mi="${i}"><small>${bookOf(m.pg)} Shrapnel · spread ${m.pg}</small><span>…${hl(m.c,m.w)}…</span></button>`).join('')}</div><p class="note" style="margin:6px 0 0">Found by reading the yearbook text. Tap one to see it on the page.</p></details></div>`;
 }
 function gotoFace(pg, key){ curPage = pg; location.hash = 'book'; show('book'); renderSpread(key); const h=document.querySelector('.hot.flash'); if(h) h.scrollIntoView({block:'center'}); }
 
