@@ -213,6 +213,10 @@ h2.dept small{color:var(--muted);font-size:12px;letter-spacing:0}
 .coming{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .att{display:flex;gap:10px;align-items:center;background:var(--navy-2);border:1px solid #26324d;border-radius:4px;padding:8px;color:inherit;text-align:left}
 .att .stay{display:block;color:var(--brass);font-size:12px;margin-top:2px}
+.hotel>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border:2px solid var(--brass);border-radius:6px;background:#141f38;color:var(--ink);font-size:18px;font-weight:700}
+.hotel>summary::-webkit-details-marker{display:none}.hotel>summary small{color:var(--brass);font-weight:400;font-size:14px}
+.hotel>summary::after{content:'Show details ▾';color:var(--brass);font-size:14px;font-weight:400;white-space:nowrap}.hotel[open]>summary::after{content:'Hide ▴'}
+.hotel[open]>summary{border-radius:6px 6px 0 0}.hotel>.wk{margin:0;border-top:0;border-radius:0 0 6px 6px}
 .wk{border:1px solid #5f4c26;background:linear-gradient(180deg,#141f38,#0f1830);border-radius:6px;padding:20px 22px;margin:4px 0 18px}
 .wk h3{margin:0 0 4px;font-size:22px}.wk .wkgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:22px}
 .wk .rooms{display:grid;gap:8px;margin:12px 0}.wk .room{border:1px solid #33405e;border-radius:4px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
@@ -555,9 +559,13 @@ function formShell(p, kicker, title, intro, fieldsHtml, btn){
     <div id="out"></div></div>`;
 }
 const inp = (id,label,opt={}) => `<label for="${id}">${label}${opt.ta?`<textarea id="${id}"></textarea>`:`<input id="${id}" type="${opt.type||'text'}"${opt.val?` value="${opt.val}"`:''}${opt.ac?` autocomplete="${opt.ac}"`:''}>`}</label>`;
-const stayFields = pre => `<label for="${pre}_stay">Where are you staying? (optional)<select id="${pre}_stay" style="background:#0d1528;border:1px solid #33405e;color:var(--ink);padding:9px 10px;font:inherit;border-radius:3px"><option value="">Not sure yet</option>${STAY_OPTS.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label>` + inp(pre+'_hotel','If another hotel, which one? (optional)');
+const stayFields = pre => `<label for="${pre}_stay">Where are you staying? (optional)<select id="${pre}_stay" style="background:#0d1528;border:1px solid #33405e;color:var(--ink);padding:9px 10px;font:inherit;border-radius:3px"><option value="">Not sure yet</option>${STAY_OPTS.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label><span data-other hidden>` + inp(pre+'_hotel','Which hotel?') + `</span>`;
 const stayDet = pre => { const k=g(pre+'_stay'); if(!k) return []; const t=(STAY_OPTS.find(o=>o[0]===k)||[])[1]; return [`Staying: ${t}`, k==='other'&&g(pre+'_hotel')?`Hotel: ${g(pre+'_hotel')}`:''].filter(Boolean); };
-const stayBlurb = () => { const b=WEEKEND.blocks[0]; return `<span style="display:block;margin-top:10px;padding:10px 12px;border:1px solid #5f4c26;border-radius:4px"><b>Hotel block at ${esc(b.name)}</b>, ${esc(b.nights)}: from $${Math.min(...b.rooms.map(r=>r.rate))}/night. <a href="${b.book}" target="_blank" rel="noopener">Book online</a> or call ${esc(b.phone)} ext. ${esc(b.ext)} and say "${esc(b.code)}". <a href="#coming">Details</a></span>`; };
+document.addEventListener('change',e=>{ const t=e.target; if(!t.matches('select[id$="_stay"],select[name="stay"]')) return; const box=t.closest('form,#f')||document; const o=box.querySelector('[data-other]'); if(o) o.hidden=t.value!=='other'; });
+const stayBlurb = () => { const b=WEEKEND.blocks[0]; return `<details class="hotel" style="margin-top:12px"><summary><span>Hotel: ${esc(b.name)} room block <small>· from $${Math.min(...b.rooms.map(r=>r.rate))}/night</small></span></summary><div class="wk" style="padding:14px 16px;font-size:15px">
+  ${b.rooms.map(r=>`<div>${esc(r.name)}: <b>$${r.rate}/night</b> <small class="note">${esc(r.desc)}</small></div>`).join('')}
+  <p style="margin:10px 0 0">Nights of ${esc(b.nights)}. Group rates before tax; unbooked rooms are released ${esc(b.release)}.</p>
+  <p style="margin:10px 0 0"><a class="btn pri" href="${b.book}" target="_blank" rel="noopener">Book online at the group rate</a> or call ${esc(b.phone)} ext. ${esc(b.ext)} and say "${esc(b.code)}".</p></div></details>`; };
 const sel = (id,label,opts) => `<label for="${id}">${label}<select id="${id}" style="background:#0d1528;border:1px solid #33405e;color:var(--ink);padding:9px 10px;font:inherit;border-radius:3px">${opts.map(o=>`<option>${o}</option>`).join('')}</select></label>`;
 const ME = (() => { try { return JSON.parse(localStorage.getItem('yb-me')||'{}'); } catch(e){ return {}; } })();
 function remember(v){ Object.entries(v).forEach(([k,x]) => { if (x) ME[k]=x; }); try { localStorage.setItem('yb-me', JSON.stringify(ME)); } catch(e){} }
@@ -696,9 +704,9 @@ function openRsvp(){
   if (SBME) { SI_JUMP = 'siRsvp'; if (dlg.open) dlg.close(); if (location.hash==='#signin') renderSignin(); else location.hash = 'signin'; return; }
   delete dlg.dataset.id;
   document.getElementById('card').innerHTML = formShell(null, 'RSVP · Reunion May 14–16, 2027', 'Count me in',
-    'In one of our yearbooks? Use "This is me" on your card instead, so your RSVP is tied to your photo. Not in the yearbooks? <a href="#signin">Sign in / Register</a> to make your own page with a photo, then RSVP from there. Or just RSVP below. <b>Already sent one?</b> Send it again with the same name to update it; the newest one counts.' + stayBlurb(),
+    'In one of our yearbooks? Use "This is me" on your card instead, so your RSVP is tied to your photo. Not in the yearbooks? <a href="#signin">Sign in / Register</a> to make your own page with a photo, then RSVP from there. Or just RSVP below. <b>Already sent one?</b> Send it again with the same name to update it; the newest one counts.',
     inp('r_first','First name',{ac:'given-name',val:ea((ME.name||'').split(' ')[0])}) + inp('r_last','Last name',{ac:'family-name',val:ea((ME.name||'').split(' ').slice(1).join(' '))}) + inp('r_cls','Class year (the year you graduated or would have)',{val:ea(ME.cls)}) +
-    inp('r_years','Years you attended NYMA (optional)') + sel('r_rsvp','Coming May 14–16?',['Yes','Maybe']) + stayFields('r') + contactFields() +
+    inp('r_years','Years you attended NYMA (optional)') + sel('r_rsvp','Coming May 14–16?',['Yes','Maybe']) + stayBlurb() + stayFields('r') + contactFields() +
     `<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="r_pub" type="checkbox" checked style="width:auto"> Show my name and class year on the public list of expected attendees</label>`, 'Send RSVP');
   if (!dlg.open) dlg.showModal();
   const hint = document.createElement('div'); hint.id = 'r_hint'; document.getElementById('f').prepend(hint);
@@ -861,7 +869,7 @@ const atBM = a => /^bm/.test((a&&a.stay)||'');
 function weekendHtml(A){
   const b=WEEKEND.blocks[0], bm=A.filter(atBM), n=k=>bm.filter(a=>a.stay===k).length;
   const who = bm.length ? `<p style="margin:10px 0 0"><b>${bm.length}</b> ${bm.length===1?'classmate has':'classmates have'} booked at Bear Mountain so far${n('bm-stone')||n('bm-overlook')?` (Stone Cottages ${n('bm-stone')}, Overlook Lodge ${n('bm-overlook')})`:''}. <button class="btn" type="button" data-cf="bm" style="padding:3px 10px;font-size:13px">See who</button></p>` : '<p class="note" style="margin:10px 0 0">Booked a room? Add it to your RSVP so classmates can see who\'s staying where.</p>';
-  return `<div class="wk" id="weekend"><div class="wkgrid"><div>
+  return `<details class="hotel" id="weekend" style="margin:4px 0 18px"><summary><span>Hotel: Bear Mountain room block <small>· from $${Math.min(...b.rooms.map(r=>r.rate))}/night · Fri May 14 &amp; Sat May 15${bm.length?` · ${bm.length} booked so far`:''}</small></span></summary><div class="wk"><div class="wkgrid"><div>
     <p class="note" style="margin:0;letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:var(--brass)">Reunion weekend · May 14–16, 2027</p>
     <h3>Stay with the class at ${esc(b.name)}</h3>
     <p style="margin:6px 0 0">We have a block of rooms at the ${esc(b.where)}, for the nights of ${esc(b.nights)}. The Inn overlooks Hessian Lake, with trails, restaurants, bars and plenty of room to catch up.</p>
@@ -874,14 +882,14 @@ function weekendHtml(A){
     <p style="margin:14px 0 4px"><b>The weekend</b></p>
     <ul class="sched"><li>Friday, May 14: arrivals. A welcome get-together at Bear Mountain is being planned, depending on interest.</li><li>Saturday, May 15: the reunion.</li><li>Sunday, May 16: departures.</li></ul>
     <div class="actions" style="margin:14px 0 0"><button class="btn" type="button" data-rsvp="1">${SBME&&SBME.card?'Update my RSVP and hotel':'RSVP or update where you\'re staying'}</button></div>
-  </div></div></div>`;
+  </div></div></div></details>`;
 }
 function renderComing(){
   const A = window.YB_ATTENDEES || [];
   const el = document.getElementById('comingList');
   const may = A.filter(a=>a.note==='maybe').length, yes = A.length - may;
   const btn = (k,n,l,cls) => `<button data-cf="${k}" aria-pressed="${CF===k}"${cls?` class="${cls}"`:''}><b>${n}</b><span>${l}</span></button>`;
-  const wk=document.getElementById('weekendBox'); if (wk) wk.innerHTML = weekendHtml(A);
+  const wk=document.getElementById('weekendBox'); if (wk) { const op=!!(wk.querySelector('details')||{}).open; wk.innerHTML = weekendHtml(A); if (op) wk.querySelector('details').open=true; }
   const nbm = A.filter(atBM).length;
   document.getElementById('comingCount').innerHTML = btn('yes',yes,'Coming') + btn('maybe',may,'Maybe') + btn('all',A.length,'All RSVPs') + btn('bm',nbm,'At Bear Mountain');
   const decs = [...new Set(A.map(a=>decOf(a.cls)).filter(Boolean))].sort();
@@ -1256,9 +1264,9 @@ async function renderSignin(){
       <div class="g2"><label>Are you coming? <select class="fin" name="rsvp">${optsHtml([['yes','Yes, count me in'],['maybe','Maybe'],['no','No, can\'t make it']],c.rsvp||'','Not sure yet')}</select></label>
       <label>Guests you're bringing <select class="fin" name="guests">${optsHtml([0,1,2,3,4,5,6].map(n=>[String(n),String(n)]),String(c.rsvp_guests||0))}</select></label></div>
       <div class="g2"><label>Where are you staying? <select class="fin" name="stay">${optsHtml(STAY_OPTS,c.stay||'','Not sure yet')}</select></label>
-      <label>If another hotel, which one? <input class="fin" name="stay_other" maxlength="80" value="${esc(c.stay_other||'')}"></label></div>
+      <label data-other${c.stay==='other'?'':' hidden'}>Which hotel? <input class="fin" name="stay_other" maxlength="80" value="${esc(c.stay_other||'')}"></label></div>
       <div class="g2"><span>Nights <label style="display:inline-flex;gap:6px;margin-left:10px"><input type="checkbox" name="n_fri" style="width:auto"${/fri/.test(c.stay_nights||'')?' checked':''}> Fri, May 14</label> <label style="display:inline-flex;gap:6px;margin-left:10px"><input type="checkbox" name="n_sat" style="width:auto"${/sat/.test(c.stay_nights||'')?' checked':''}> Sat, May 15</label></span></div>
-      <p class="note" style="margin:0">${stayBlurb()}</p>
+      ${stayBlurb()}
       <p class="note" style="margin:0">Yes and Maybe put you on the public Who's Coming list with your photo, along with where you're staying (the hotel, never a room).</p>
       <div><button class="btn pri" type="submit">Save RSVP</button> <span class="note" data-msg></span></div></form>
     <div class="edf" id="siPhoto"><h3>${p.extra?'Your photo':'A current photo'}</h3>
