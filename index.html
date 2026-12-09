@@ -212,6 +212,14 @@ h2.dept small{color:var(--muted);font-size:12px;letter-spacing:0}
 .checks{display:grid;gap:6px}.checks label:not([for]){display:flex;gap:8px;align-items:center;font-weight:400}
 .coming{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .att{display:flex;gap:10px;align-items:center;background:var(--navy-2);border:1px solid #26324d;border-radius:4px;padding:8px;color:inherit;text-align:left}
+.att .stay{display:block;color:var(--brass);font-size:12px;margin-top:2px}
+.wk{border:1px solid #5f4c26;background:linear-gradient(180deg,#141f38,#0f1830);border-radius:6px;padding:20px 22px;margin:4px 0 18px}
+.wk h3{margin:0 0 4px;font-size:22px}.wk .wkgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:22px}
+.wk .rooms{display:grid;gap:8px;margin:12px 0}.wk .room{border:1px solid #33405e;border-radius:4px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.wk .room b{color:var(--ink)}.wk .room .rate{color:var(--brass);font-weight:700;white-space:nowrap}
+.wk dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px}.wk dt{color:var(--muted)}.wk dd{margin:0}
+.wk .sched{margin:10px 0 0;padding-left:18px;font-size:15px}.wk .sched li{margin:3px 0}
+@media (max-width:760px){.wk .wkgrid{grid-template-columns:1fr}}
 .att img,.att .ph0{width:44px;height:54px;object-fit:cover;border-radius:3px;background:#0d1528;flex:none}
 .att small{display:block;color:var(--muted)}
 footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26324d;color:var(--muted);font-size:14px;display:grid;gap:6px}
@@ -263,7 +271,7 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
       <div><h3>Not in the yearbooks?</h3><p>You're still invited. <a href="#signin">Register</a> with your email to make your own page with your class year and a photo, then RSVP from your page. Or just <a href="#" data-rsvp="1">RSVP</a> with your name and class year.</p></div>
     </div>
     <div class="feedbox" id="feedbox" hidden><h3>Just claimed their cards</h3><div id="feed"></div></div>
-    <div class="actions"><button class="btn pri big" data-rsvp="1">RSVP for May</button><a class="btn big" href="#coming">See who's coming</a><button class="btn big" data-focus="jump">Find yourself in the book</button><a class="btn big wa" href="https://chat.whatsapp.com/FUy64tbJuvyKAiCzV8Zml9" target="_blank" rel="noopener">Join the WhatsApp group</a></div>
+    <div class="actions"><button class="btn pri big" data-rsvp="1">RSVP for May</button><a class="btn big" href="#coming">Who's coming &amp; the hotel</a><button class="btn big" data-focus="jump">Find yourself in the book</button><a class="btn big wa" href="https://chat.whatsapp.com/FUy64tbJuvyKAiCzV8Zml9" target="_blank" rel="noopener">Join the WhatsApp group</a></div>
   </div>
 </section>
 
@@ -323,7 +331,8 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
   </section>
 
   <section id="v-coming" hidden>
-    <div class="bar" style="justify-content:space-between"><p class="note" style="margin:0">Cadets who've told us they're coming May 14–16. New RSVPs show up here within a few minutes.</p><span class="actions"><a class="btn wa" href="https://chat.whatsapp.com/FUy64tbJuvyKAiCzV8Zml9" target="_blank" rel="noopener">Join the WhatsApp group</a><button class="btn pri" data-rsvp="1">Add me to the list</button></span></div>
+    <div class="bar" style="justify-content:space-between"><p class="note" style="margin:0">Cadets who've told us they're coming May 14–16, and where they're staying. New RSVPs show up here within a few minutes.</p><span class="actions"><a class="btn wa" href="https://chat.whatsapp.com/FUy64tbJuvyKAiCzV8Zml9" target="_blank" rel="noopener">Join the WhatsApp group</a><button class="btn pri" data-rsvp="1">Add me to the list</button></span></div>
+    <div id="weekendBox"></div>
     <div class="ccount" id="comingCount"></div>
     <div class="cfilt" id="comingDec" role="group" aria-label="Filter by decade"></div>
     <div class="coming" id="comingList"></div>
@@ -349,7 +358,7 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
 
   <section id="v-admin" hidden><div class="adm">
     <div class="admhead"><h2>Organizer console</h2><span class="note" id="admUpd"></span><button class="btn" type="button" id="admRefresh">Refresh</button></div>
-    <div class="admtabs"><button class="chip" type="button" data-admtab="overview">Overview</button><button class="chip" type="button" data-admtab="approvals">Approvals</button><button class="chip" type="button" data-admtab="members">Members</button><button class="chip" type="button" data-admtab="rsvps">RSVPs</button><button class="chip" type="button" data-admtab="traffic">Traffic</button><button class="chip" type="button" data-admtab="export">Export</button></div>
+    <div class="admtabs"><button class="chip" type="button" data-admtab="overview">Overview</button><button class="chip" type="button" data-admtab="approvals">Approvals</button><button class="chip" type="button" data-admtab="members">Members</button><button class="chip" type="button" data-admtab="rsvps">RSVPs</button><button class="chip" type="button" data-admtab="mail">Email RSVPs</button><button class="chip" type="button" data-admtab="traffic">Traffic</button><button class="chip" type="button" data-admtab="export">Export</button></div>
     <div id="admBody"><p class="note">Loading…</p></div></div></section>
   <section id="v-signin" hidden>
     <div style="max-width:560px;margin:30px auto;background:var(--navy-2);border:1px solid #2a3756;border-radius:6px;padding:26px 28px">
@@ -546,6 +555,9 @@ function formShell(p, kicker, title, intro, fieldsHtml, btn){
     <div id="out"></div></div>`;
 }
 const inp = (id,label,opt={}) => `<label for="${id}">${label}${opt.ta?`<textarea id="${id}"></textarea>`:`<input id="${id}" type="${opt.type||'text'}"${opt.val?` value="${opt.val}"`:''}${opt.ac?` autocomplete="${opt.ac}"`:''}>`}</label>`;
+const stayFields = pre => `<label for="${pre}_stay">Where are you staying? (optional)<select id="${pre}_stay" style="background:#0d1528;border:1px solid #33405e;color:var(--ink);padding:9px 10px;font:inherit;border-radius:3px"><option value="">Not sure yet</option>${STAY_OPTS.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label>` + inp(pre+'_hotel','If another hotel, which one? (optional)');
+const stayDet = pre => { const k=g(pre+'_stay'); if(!k) return []; const t=(STAY_OPTS.find(o=>o[0]===k)||[])[1]; return [`Staying: ${t}`, k==='other'&&g(pre+'_hotel')?`Hotel: ${g(pre+'_hotel')}`:''].filter(Boolean); };
+const stayBlurb = () => { const b=WEEKEND.blocks[0]; return `<span style="display:block;margin-top:10px;padding:10px 12px;border:1px solid #5f4c26;border-radius:4px"><b>Hotel block at ${esc(b.name)}</b>, ${esc(b.nights)}: from $${Math.min(...b.rooms.map(r=>r.rate))}/night. <a href="${b.book}" target="_blank" rel="noopener">Book online</a> or call ${esc(b.phone)} ext. ${esc(b.ext)} and say "${esc(b.code)}". <a href="#coming">Details</a></span>`; };
 const sel = (id,label,opts) => `<label for="${id}">${label}<select id="${id}" style="background:#0d1528;border:1px solid #33405e;color:var(--ink);padding:9px 10px;font:inherit;border-radius:3px">${opts.map(o=>`<option>${o}</option>`).join('')}</select></label>`;
 const ME = (() => { try { return JSON.parse(localStorage.getItem('yb-me')||'{}'); } catch(e){ return {}; } })();
 function remember(v){ Object.entries(v).forEach(([k,x]) => { if (x) ME[k]=x; }); try { localStorage.setItem('yb-me', JSON.stringify(ME)); } catch(e){} }
@@ -574,10 +586,10 @@ function openForm(id, kind){
   const p = byId[id], me = kind==='me';
   if (me) {
     document.getElementById('card').innerHTML = formShell(p, 'Claim your entry', p.name, 'Your city, work and link show on your card within a few minutes, and your city puts your pin on the NYMA Globe. Email and phone stay private. Add your email and we\'ll send you a daily summary when someone posts on your wall or on a wall you\'ve posted on.',
-      sel('m_rsvp','Coming to the reunion, May 14–16, 2027? (optional)',['Not sure yet','Yes','Maybe','No']) + inp('m_city','Where you live now (city, state or country). Shows on the NYMA Globe') + inp('m_work','What you do') +
+      sel('m_rsvp','Coming to the reunion, May 14–16, 2027? (optional)',['Not sure yet','Yes','Maybe','No']) + stayFields('m') + inp('m_city','Where you live now (city, state or country). Shows on the NYMA Globe') + inp('m_work','What you do') +
       inp('m_link','Your LinkedIn, Facebook or other link') + inp('m_note','Anything for the class',{ta:1}) + contactFields(), 'Send it');
     bindForm(out => {
-      const det = [['Coming',g('m_rsvp')==='Not sure yet'?'':g('m_rsvp')],['City',g('m_city')],['Work',g('m_work')],['Link',g('m_link')], ...circleDet()].filter(x=>x[1]).map(x=>x.join(': ')).join('\n');
+      const det = [['Coming',g('m_rsvp')==='Not sure yet'?'':g('m_rsvp')],['City',g('m_city')],['Work',g('m_work')],['Link',g('m_link')], ...circleDet()].filter(x=>x[1]).map(x=>x.join(': ')).concat(g('m_rsvp')==='Yes'||g('m_rsvp')==='Maybe'?stayDet('m'):[]).join('\n');
       send({type:'claim', id:p.id, name:p.name, cls:p.cls, msg:g('m_note'), det, email:g('c_email'), phone:g('c_phone'), pub:'yes'},
         'Your card updates within a few minutes.' + (['Yes','Maybe'].includes(g('m_rsvp')) ? ' You\'ll also go on the Who\'s Coming list.' : ''));
     });
@@ -684,9 +696,9 @@ function openRsvp(){
   if (SBME) { SI_JUMP = 'siRsvp'; if (dlg.open) dlg.close(); if (location.hash==='#signin') renderSignin(); else location.hash = 'signin'; return; }
   delete dlg.dataset.id;
   document.getElementById('card').innerHTML = formShell(null, 'RSVP · Reunion May 14–16, 2027', 'Count me in',
-    'In one of our yearbooks? Use "This is me" on your card instead, so your RSVP is tied to your photo. Not in the yearbooks? <a href="#signin">Sign in / Register</a> to make your own page with a photo, then RSVP from there. Or just RSVP below.',
+    'In one of our yearbooks? Use "This is me" on your card instead, so your RSVP is tied to your photo. Not in the yearbooks? <a href="#signin">Sign in / Register</a> to make your own page with a photo, then RSVP from there. Or just RSVP below. <b>Already sent one?</b> Send it again with the same name to update it; the newest one counts.' + stayBlurb(),
     inp('r_first','First name',{ac:'given-name',val:ea((ME.name||'').split(' ')[0])}) + inp('r_last','Last name',{ac:'family-name',val:ea((ME.name||'').split(' ').slice(1).join(' '))}) + inp('r_cls','Class year (the year you graduated or would have)',{val:ea(ME.cls)}) +
-    inp('r_years','Years you attended NYMA (optional)') + sel('r_rsvp','Coming May 14–16?',['Yes','Maybe']) + contactFields() +
+    inp('r_years','Years you attended NYMA (optional)') + sel('r_rsvp','Coming May 14–16?',['Yes','Maybe']) + stayFields('r') + contactFields() +
     `<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="r_pub" type="checkbox" checked style="width:auto"> Show my name and class year on the public list of expected attendees</label>`, 'Send RSVP');
   if (!dlg.open) dlg.showModal();
   const hint = document.createElement('div'); hint.id = 'r_hint'; document.getElementById('f').prepend(hint);
@@ -696,7 +708,7 @@ function openRsvp(){
   bindForm(out => {
     if (blank()) { out.innerHTML = '<p class="note">The form is empty.</p>'; return; }
     const pub = document.getElementById('r_pub').checked;
-    send({type:'rsvp', name:(g('r_first')+' '+g('r_last')).trim(), cls:g('r_cls'), det:[`Coming: ${g('r_rsvp')}`, g('r_years')?`Years attended: ${g('r_years')}`:'', ...circleDet().map(x=>x.join(': '))].filter(Boolean).join('\n'), email:g('c_email'), phone:g('c_phone'), pub: pub?'yes':'no'},
+    send({type:'rsvp', name:(g('r_first')+' '+g('r_last')).trim(), cls:g('r_cls'), det:[`Coming: ${g('r_rsvp')}`, g('r_years')?`Years attended: ${g('r_years')}`:'', ...stayDet('r'), ...circleDet().map(x=>x.join(': '))].filter(Boolean).join('\n'), email:g('c_email'), phone:g('c_phone'), pub: pub?'yes':'no'},
       pub ? 'Your name goes on the Who\'s Coming list within a few minutes.' : 'The organizer has your RSVP.');
   });
 }
@@ -800,13 +812,14 @@ async function loadApproved(){
         if (f) { f.n = Math.max(f.n, nn); if (msg) f.text = msg; f.date = date; } else FEED.push({id, text:msg||'', date, n:nn}); }
       NOW[id] = {...prev, ...Object.fromEntries(Object.entries(d).filter(x=>x[1])), msg: msg || prev.msg};
       if ((d.Circle||'').toLowerCase()==='yes') CIRCLE[id] = {offers:d.Offers||'', help:d.Help||'', tier:(d.Tier||'').toLowerCase(), work:NOW[id].Work||''};
-      if (d.Coming) att.push({id, name:byId[id].name, cls:byId[id].cls, note:d.Coming.toLowerCase()==='maybe'?'maybe':d.Coming.toLowerCase()==='no'?'no':''}); }
+      if (d.Coming) att.push({id, name:byId[id].name, cls:byId[id].cls, note:d.Coming.toLowerCase()==='maybe'?'maybe':d.Coming.toLowerCase()==='no'?'no':'', stay:stayKey(d.Staying), stayOther:d.Hotel||''}); }
     else if (t==='lead' && byId[id]) FOUND[id] = FOUND[id] || 'lead';
     else if (t==='rsvp' && name) { const d = kv(det), p = matchPerson(name, cls), note = (d.Coming||'').toLowerCase()==='maybe'?'maybe':'';
       if ((d.Circle||'').toLowerCase()==='yes' && (pub||'').toLowerCase()==='yes') { if (p) { FOUND[p.id] = 1; CIRCLE[p.id] = {offers:d.Offers||'', help:d.Help||'', tier:(d.Tier||'').toLowerCase(), work:(NOW[p.id]||{}).Work||''}; } else CIRCLE_X.push({name, cls, offers:d.Offers||'', help:d.Help||'', tier:(d.Tier||'').toLowerCase()}); }
       if (!d.Coming) continue;
-      if (p) { FOUND[p.id] = 1; att.push({id:p.id, name:p.name, cls:p.cls, note}); }
-      else if ((pub||'').toLowerCase()==='yes') att.push({name, cls, note}); }
+      const sk = stayKey(d.Staying), so = d.Hotel||'';
+      if (p) { FOUND[p.id] = 1; att.push({id:p.id, name:p.name, cls:p.cls, note, stay:sk, stayOther:so}); }
+      else if ((pub||'').toLowerCase()==='yes') att.push({name, cls, note, stay:sk, stayOther:so}); }
   }
   const seen = new Set(); window.YB_ATTENDEES = att.reverse().filter(a => { const k = a.id || ('n:'+norm(a.name)+a.cls); if (seen.has(k)) return false; seen.add(k); return true; }).filter(a => a.note !== 'no');
   { const nl = document.querySelector('nav a[data-v="coming"]'); if (nl) nl.textContent = `Who's Coming (${window.YB_ATTENDEES.length})`; }
@@ -831,23 +844,58 @@ function renderFeed(){
 }
 let CF = 'all', CDEC = '';
 const decOf = c => /^\d{4}$/.test(String(c||'').trim()) ? String(Math.floor(+c/10)*10) : '';
+// ---- Reunion weekend and hotel block. Add another block by adding to WEEKEND.blocks and to STAY_OPTS.
+const WEEKEND = {
+  blocks:[{name:'Bear Mountain', where:'Bear Mountain Inn, in the Hudson Highlands just south of West Point, a short drive from NYMA',
+    site:'https://visitbearmountain.com', book:'https://secure.webrez.com/hotel/2126/?package_id=366852&date_from=20270514&date_to=20270516',
+    phone:'845-786-2731', ext:'0', code:'Alumni Weekend 2027', nights:'Friday, May 14 and Saturday, May 15', release:'March 30, 2027',
+    rooms:[{k:'bm-stone',name:'Stone Cottages',desc:'Queen rooms. Shared living areas and fireplaces, good for a group of classmates staying together',rate:250},
+           {k:'bm-overlook',name:'Overlook Lodge',desc:'Rooms with two double beds, and a few king rooms',rate:265}]}]
+};
+const STAY_OPTS = [['bm-stone','Booked: Bear Mountain, Stone Cottages'],['bm-overlook','Booked: Bear Mountain, Overlook Lodge'],['bm','Booked: Bear Mountain, not sure which building'],
+  ['other','Booked: another hotel'],['notyet','Planning to stay, haven\'t booked yet'],['local','Not booking: local, staying with friends, or driving in']];
+const STAY_SHORT = {'bm-stone':'Bear Mountain · Stone Cottages','bm-overlook':'Bear Mountain · Overlook Lodge','bm':'Bear Mountain','local':'Local / driving in'};
+const stayKey = lbl => { const l=String(lbl||'').trim(); const o=STAY_OPTS.find(([k,t])=>t===l||k===l); return o?o[0]:''; };
+const stayText = a => !a||!a.stay ? '' : a.stay==='other' ? (a.stayOther||'Another hotel') : (STAY_SHORT[a.stay]||'');
+const atBM = a => /^bm/.test((a&&a.stay)||'');
+function weekendHtml(A){
+  const b=WEEKEND.blocks[0], bm=A.filter(atBM), n=k=>bm.filter(a=>a.stay===k).length;
+  const who = bm.length ? `<p style="margin:10px 0 0"><b>${bm.length}</b> ${bm.length===1?'classmate has':'classmates have'} booked at Bear Mountain so far${n('bm-stone')||n('bm-overlook')?` (Stone Cottages ${n('bm-stone')}, Overlook Lodge ${n('bm-overlook')})`:''}. <button class="btn" type="button" data-cf="bm" style="padding:3px 10px;font-size:13px">See who</button></p>` : '<p class="note" style="margin:10px 0 0">Booked a room? Add it to your RSVP so classmates can see who\'s staying where.</p>';
+  return `<div class="wk" id="weekend"><div class="wkgrid"><div>
+    <p class="note" style="margin:0;letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:var(--brass)">Reunion weekend · May 14–16, 2027</p>
+    <h3>Stay with the class at ${esc(b.name)}</h3>
+    <p style="margin:6px 0 0">We have a block of rooms at the ${esc(b.where)}, for the nights of ${esc(b.nights)}. The Inn overlooks Hessian Lake, with trails, restaurants, bars and plenty of room to catch up.</p>
+    <div class="rooms">${b.rooms.map(r=>`<div class="room"><span><b>${esc(r.name)}</b><br><small class="note">${esc(r.desc)}</small></span><span class="rate">$${r.rate}/night</span></div>`).join('')}</div>
+    <p class="note" style="margin:0">Group rates, before tax. Rooms not booked by ${esc(b.release)} go back to the hotel.</p>
+    ${who}
+  </div><div>
+    <div class="actions" style="margin:0 0 14px"><a class="btn pri big" href="${b.book}" target="_blank" rel="noopener">Book online at the group rate</a></div>
+    <dl><dt>By phone</dt><dd><a href="tel:+1${b.phone.replace(/\D/g,'')}">${esc(b.phone)}</a>, extension ${esc(b.ext)}</dd><dt>Group name</dt><dd><b>${esc(b.code)}</b></dd><dt>Nights</dt><dd>${esc(b.nights)}</dd><dt>Hotel</dt><dd><a href="${b.site}" target="_blank" rel="noopener">visitbearmountain.com</a></dd></dl>
+    <p style="margin:14px 0 4px"><b>The weekend</b></p>
+    <ul class="sched"><li>Friday, May 14: arrivals. A welcome get-together at Bear Mountain is being planned, depending on interest.</li><li>Saturday, May 15: the reunion.</li><li>Sunday, May 16: departures.</li></ul>
+    <div class="actions" style="margin:14px 0 0"><button class="btn" type="button" data-rsvp="1">${SBME&&SBME.card?'Update my RSVP and hotel':'RSVP or update where you\'re staying'}</button></div>
+  </div></div></div>`;
+}
 function renderComing(){
   const A = window.YB_ATTENDEES || [];
   const el = document.getElementById('comingList');
   const may = A.filter(a=>a.note==='maybe').length, yes = A.length - may;
   const btn = (k,n,l,cls) => `<button data-cf="${k}" aria-pressed="${CF===k}"${cls?` class="${cls}"`:''}><b>${n}</b><span>${l}</span></button>`;
-  document.getElementById('comingCount').innerHTML = btn('yes',yes,'Coming') + btn('maybe',may,'Maybe') + btn('all',A.length,'All RSVPs');
+  const wk=document.getElementById('weekendBox'); if (wk) wk.innerHTML = weekendHtml(A);
+  const nbm = A.filter(atBM).length;
+  document.getElementById('comingCount').innerHTML = btn('yes',yes,'Coming') + btn('maybe',may,'Maybe') + btn('all',A.length,'All RSVPs') + btn('bm',nbm,'At Bear Mountain');
   const decs = [...new Set(A.map(a=>decOf(a.cls)).filter(Boolean))].sort();
   document.getElementById('comingDec').innerHTML = decs.length > 1 ? `<span>Decade:</span><button class="chip" data-dec="" aria-pressed="${!CDEC}">All</button>` + decs.map(d=>`<button class="chip" data-dec="${d}" aria-pressed="${CDEC===d}">Class of ${d}s</button>`).join('') : '';
   const nl = document.querySelector('nav a[data-v="coming"]'); if (nl) nl.textContent = `Who's Coming (${A.length})`;
   if (!A.length) { el.innerHTML = '<p class="note">No confirmed RSVPs yet. Be the first on the list.</p>'; return; }
-  const list = A.filter(a => (CF==='all' || (CF==='maybe' ? a.note==='maybe' : a.note!=='maybe')) && (!CDEC || decOf(a.cls)===CDEC));
+  const list = A.filter(a => (CF==='all' || (CF==='bm' ? atBM(a) : CF==='maybe' ? a.note==='maybe' : a.note!=='maybe')) && (!CDEC || decOf(a.cls)===CDEC));
   if (!list.length) { el.innerHTML = '<p class="note">No one matches that filter yet.</p>'; return; }
   const sorted = [...list].sort((a,b)=> (a.cls||'').localeCompare(b.cls||'') || surname(a.name).localeCompare(surname(b.name)));
   el.innerHTML = sorted.map(a => { const p = a.id && byId[a.id];
     const img = p && p.portrait ? `<img src="${pic(p)}" alt="">` : '<span class="ph0"></span>';
-    return p ? `<button class="att tile-lite" data-id="${p.id}">${img}<span>${esc(p.name)}<small>Class of ${p.cls}${a.note?' · '+esc(a.note):''}</small></span></button>`
-             : `<div class="att">${img}<span>${esc(a.name)}<small>Class of ${esc(a.cls||'')}${a.note?' · '+esc(a.note):''}</small></span></div>`; }).join('');
+    const st = stayText(a) ? `<em class="stay">${esc(stayText(a))}</em>` : '';
+    return p ? `<button class="att tile-lite" data-id="${p.id}">${img}<span>${esc(p.name)}<small>Class of ${p.cls}${a.note?' · '+esc(a.note):''}</small>${st}</span></button>`
+             : `<div class="att">${img}<span>${esc(a.name)}<small>Class of ${esc(a.cls||'')}${a.note?' · '+esc(a.note):''}</small>${st}</span></div>`; }).join('');
 }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),2200); }
 
@@ -1107,7 +1155,7 @@ async function loadLive(){
   try{
     fetch(SB_URL+'/rest/v1/rpc/messageable_cards',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:'{}'})
       .then(r=>r.ok?r.json():[]).then(a=>{ MSGABLE.clear(); (a||[]).forEach(x=>MSGABLE.add(typeof x==='string'?x:Object.values(x)[0])); if(dlg.open && dlg.dataset.id && byId[dlg.dataset.id] && !document.getElementById('f')) openCard(dlg.dataset.id); }).catch(()=>{});
-    const [cards,acc,svc]=await Promise.all([sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help'),sbRest('accomplishments?select=*&order=start_year.desc.nullslast,id.desc'),sbRest('service?select=*')]);
+    const [cards,acc,svc]=await Promise.all([sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help,stay,stay_other,stay_nights').catch(()=>sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help')),sbRest('accomplishments?select=*&order=start_year.desc.nullslast,id.desc'),sbRest('service?select=*')]);
     LIVE.cards={}; cards.forEach(c=>LIVE.cards[c.card_id]=c);
     // pages made by people who aren't in the yearbooks
     D.people=D.people.filter(p=>!p.extra || (LIVE.cards[p.id]&&LIVE.cards[p.id].user_id)); Object.keys(byId).forEach(k=>{ if(byId[k].extra && !(LIVE.cards[k]&&LIVE.cards[k].user_id) && !(SBME&&SBME.card===k)) delete byId[k]; });
@@ -1128,7 +1176,7 @@ async function loadLive(){
     const att=window.YB_ATTENDEES=window.YB_ATTENDEES||[];
     cards.forEach(c=>{ if(!c.user_id || !c.rsvp || !byId[c.card_id]) return; const q=byId[c.card_id];
       for(let i=att.length-1;i>=0;i--) if(att[i].id===c.card_id) att.splice(i,1);
-      if(c.rsvp!=='no') att.unshift({id:q.id, name:q.name, cls:q.cls, note:c.rsvp==='maybe'?'maybe':''}); });
+      if(c.rsvp!=='no') att.unshift({id:q.id, name:q.name, cls:q.cls, note:c.rsvp==='maybe'?'maybe':'', stay:c.stay||'', stayOther:c.stay_other||''}); });
     { const nl=document.querySelector('nav a[data-v="coming"]'); if(nl) nl.textContent=`Who's Coming (${att.length})`; }
     stats(); renderWall();
     if(!document.getElementById('v-faculty').hidden) renderFaculty();
@@ -1207,7 +1255,11 @@ async function renderSignin(){
     <form id="siRsvp" class="edf acctbox"><h3>Reunion RSVP · May 14–16, 2027</h3>
       <div class="g2"><label>Are you coming? <select class="fin" name="rsvp">${optsHtml([['yes','Yes, count me in'],['maybe','Maybe'],['no','No, can\'t make it']],c.rsvp||'','Not sure yet')}</select></label>
       <label>Guests you're bringing <select class="fin" name="guests">${optsHtml([0,1,2,3,4,5,6].map(n=>[String(n),String(n)]),String(c.rsvp_guests||0))}</select></label></div>
-      <p class="note" style="margin:0">Yes and Maybe put you on the public Who's Coming list with your photo.</p>
+      <div class="g2"><label>Where are you staying? <select class="fin" name="stay">${optsHtml(STAY_OPTS,c.stay||'','Not sure yet')}</select></label>
+      <label>If another hotel, which one? <input class="fin" name="stay_other" maxlength="80" value="${esc(c.stay_other||'')}"></label></div>
+      <div class="g2"><span>Nights <label style="display:inline-flex;gap:6px;margin-left:10px"><input type="checkbox" name="n_fri" style="width:auto"${/fri/.test(c.stay_nights||'')?' checked':''}> Fri, May 14</label> <label style="display:inline-flex;gap:6px;margin-left:10px"><input type="checkbox" name="n_sat" style="width:auto"${/sat/.test(c.stay_nights||'')?' checked':''}> Sat, May 15</label></span></div>
+      <p class="note" style="margin:0">${stayBlurb()}</p>
+      <p class="note" style="margin:0">Yes and Maybe put you on the public Who's Coming list with your photo, along with where you're staying (the hotel, never a room).</p>
       <div><button class="btn pri" type="submit">Save RSVP</button> <span class="note" data-msg></span></div></form>
     <div class="edf" id="siPhoto"><h3>${p.extra?'Your photo':'A current photo'}</h3>
       <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${c.photo_url?`<img src="${esc(c.photo_url)}" alt="" style="width:110px;height:130px;object-fit:cover;border-radius:3px;border:1px solid #33405e">`:c.photo_pending?'':`<div class="noimg" style="width:110px;height:130px;aspect-ratio:auto;font-size:12px">No photo yet</div>`}
@@ -1255,7 +1307,8 @@ function wireEditor(me,id,p){
     const {error}=await SB.from('cards').update({circle:on,circle_offers:offers||null,circle_help:help||null}).eq('card_id',id);
     doneE(kc,error,on?'Saved. You\'re on the Knight\'s Circle page.':'Saved. You\'re off the Knight\'s Circle page.'); if(!error) loadLive(); });
   document.getElementById('siRsvp').addEventListener('submit',async e=>{ e.preventDefault(); const f=e.target;
-    const {error}=await SB.from('cards').update({rsvp:f.rsvp.value||null,rsvp_guests:+f.guests.value||0}).eq('card_id',id);
+    const nights=[f.n_fri.checked?'fri':'',f.n_sat.checked?'sat':''].filter(Boolean).join(',');
+    const {error}=await SB.from('cards').update({rsvp:f.rsvp.value||null,rsvp_guests:+f.guests.value||0,stay:f.stay.value||null,stay_other:f.stay.value==='other'?(f.stay_other.value.trim()||null):null,stay_nights:nights||null,stay_at:new Date().toISOString()}).eq('card_id',id);
     doneE(f,error,f.rsvp.value==='yes'?'Saved. You\'re on the Who\'s Coming list.':f.rsvp.value==='maybe'?'Saved. You\'re on the list as a maybe.':'Saved.'); if(!error) loadLive(); });
   const ew=document.getElementById('edWho'); if(ew) ew.addEventListener('submit',async e=>{ e.preventDefault();
     const nm=ew.name.value.trim().replace(/\s+/g,' '); if(nm.length<3){ doneE(ew,{message:'enter your name'}); return; }
@@ -1423,9 +1476,10 @@ async function renderAdmin(force){
   ADM.sum=admSummary();
   document.getElementById('admUpd').textContent='Updated '+ADM.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   document.querySelectorAll('[data-admtab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.admtab===ADM.tab));
-  const T={overview:admOverview,approvals:admApprovals,members:admMembers,rsvps:admRsvps,traffic:admTraffic,export:admExport}[ADM.tab]||admOverview;
+  const T={overview:admOverview,approvals:admApprovals,members:admMembers,rsvps:admRsvps,traffic:admTraffic,export:admExport,mail:admMail}[ADM.tab]||admOverview;
   box.innerHTML=(ADM.err?`<p class="note" style="color:#e8a090">Couldn't load part of the data. ${esc(ADM.err)}</p>`:'')+T();
   if(ADM.tab==='approvals') loadAdmin(me);
+  if(ADM.tab==='mail') admMailWire();
 }
 function admSummary(){
   const P=D.people, rows=ADM.S?(ADM.S.responses||[]).slice(1):[], field=(det,k)=>{ const m=String(det||'').match(new RegExp(k+':\\s*([^\\n]*)')); return m?m[1].trim():''; };
@@ -1434,8 +1488,8 @@ function admSummary(){
     const it={row,ts,type:t,id:pid,name,cls:String(cls||''),msg,det,email,phone:String(phone||''),pub:String(pub||'').toLowerCase(),appr:String(appr||'').trim().toLowerCase(),card:(byId[pid]||{}).name||''};
     recent.push(it); if(t==='claim'&&pid) claimed[pid]=it; if(t==='lead'&&pid) leads[pid]=it;
     if((t==='rsvp'||t==='claim') && field(det,'Coming')){ const p=pid&&byId[pid]?byId[pid]:matchPerson(String(name||''),String(cls||'')); const key=(p&&p.id)||String(email||'').toLowerCase()||anorm(name);
-      const a={...it,src:'form',coming:field(det,'Coming'),city:field(det,'City'),work:field(det,'Work'),id:(p&&p.id)||'',card:(p&&p.name)||'',priv:it.pub==='no'};
-      const o=att.get(key); if(o) for(const k of ['email','phone','city','work']) if(!a[k]) a[k]=o[k]||''; att.delete(key); att.set(key,a); }
+      const a={...it,src:'form',coming:field(det,'Coming'),city:field(det,'City'),work:field(det,'Work'),stay:stayKey(field(det,'Staying')),stayOther:field(det,'Hotel'),id:(p&&p.id)||'',card:(p&&p.name)||'',priv:it.pub==='no'};
+      const o=att.get(key); if(o) for(const k of ['email','phone','city','work','stay','stayOther']) if(!a[k]) a[k]=o[k]||''; att.delete(key); att.set(key,a); }
     if(!AUTO_T.has(t) && it.appr==='') pending.push(it); }
   const memids=new Set([...P.filter(p=>p.mem).map(p=>p.id), ...recent.filter(r=>r.type==='memorial'&&r.appr!=='n').map(r=>r.id)]);
   for(const r of recent) if(r.type==='lead'&&r.id&&!memids.has(r.id)&&!ADM.dis.has(r.row)&&/deceas|passed away|passed on|obituar|\bdied\b|\bRIP\b|memoriam|funeral/i.test(`${r.msg} ${r.det}`))
@@ -1443,7 +1497,7 @@ function admSummary(){
   if(!ADM.S) (window.YB_ATTENDEES||[]).forEach(a=>{ const key=a.id||('n:'+anorm(a.name)+a.cls); if(!att.has(key)) att.set(key,{src:'form',id:a.id||'',card:a.id&&byId[a.id]?byId[a.id].name:'',name:a.name,cls:a.cls,coming:a.note==='maybe'?'Maybe':'Yes',email:'',phone:'',city:(NOW[a.id]||{}).City||'',work:'',priv:false}); });
   // account RSVPs override form RSVPs for the same person
   for(const m of ADM.M){ if(!m.account||!m.rsvp) continue; const key=m.card_id; for(const [k,v] of att) if(v.id===m.card_id) att.delete(k);
-    const q=byId[m.card_id]; att.set(key,{src:'account',id:m.card_id,card:q?q.name:m.name,name:q?q.name:m.name,cls:q?q.cls:m.cls,coming:m.rsvp==='yes'?'Yes':m.rsvp==='maybe'?'Maybe':'No',guests:m.guests||0,email:m.email,phone:'',city:m.city||'',work:m.work||'',ts:m.rsvp_at,priv:false}); }
+    const q=byId[m.card_id], lc=(LIVE.cards||{})[m.card_id]||{}, old=[...att.values()].find(v=>v.id===m.card_id)||{}; att.set(key,{stay:lc.stay||'',stayOther:lc.stay_other||'',nights:lc.stay_nights||'',formEmail:old.email||'',src:'account',id:m.card_id,card:q?q.name:m.name,name:q?q.name:m.name,cls:q?q.cls:m.cls,coming:m.rsvp==='yes'?'Yes':m.rsvp==='maybe'?'Maybe':'No',guests:m.guests||0,email:m.email,phone:'',city:m.city||'',work:m.work||'',ts:m.rsvp_at,priv:false}); }
   const rsvps=[...att.values()].sort((a,b)=>({yes:0,maybe:1}[String(a.coming).toLowerCase()]??2)-({yes:0,maybe:1}[String(b.coming).toLowerCase()]??2)||String(a.name).localeCompare(String(b.name)));
   const cadets=P.filter(p=>!p.staff), acctIds=new Set(ADM.M.filter(m=>m.account).map(m=>m.card_id));
   // registered = has an account, or claimed their card through the forms (from the sheet when loaded, else the public data)
@@ -1455,14 +1509,14 @@ function admSummary(){
   return {recent:recent.reverse(),pending:pending.reverse(),rsvps,byCls,claimed,leads,
     t:{cadets:cadets.length,staff:P.length-cadets.length,mem:P.filter(p=>p.mem).length,found:[...found].filter(id=>byId[id]&&!byId[id].staff).length,
        accounts:acctIds.size,registered:regIds.size,claimed:Object.keys(claimed).length,leads:Object.keys(leads).length||Object.values(FOUND).filter(v=>v==='lead').length,coming:cnt('yes'),maybe:cnt('maybe'),
-       guests:rsvps.filter(a=>String(a.coming).toLowerCase()==='yes').reduce((s,a)=>s+(+a.guests||0),0),
+       guests:rsvps.filter(a=>String(a.coming).toLowerCase()==='yes').reduce((s,a)=>s+(+a.guests||0),0), bm:rsvps.filter(a=>/^(yes|maybe)$/i.test(a.coming)&&atBM(a)).length,
        pend:pending.length+(ADM.Q.pages||[]).length+(ADM.Q.photos||[]).length, vets:ADM.M.filter(m=>m.account&&m.branch).length, circle:Object.keys(CIRCLE).length+CIRCLE_X.length}};
 }
 const admStat=(n,l,tab)=>`<button class="admstat" type="button"${tab?` data-admtab="${tab}"`:''}><b>${n}</b><span>${l}</span></button>`;
 function admOverview(){
   const s=ADM.sum, t=s.t, tr=admTrafficCalc();
   const cls=Object.entries(s.byCls).sort((a,b)=>a[0].localeCompare(b[0]));
-  return `<div class="admstats">${admStat(t.pend,'waiting for you','approvals')}${admStat(t.coming,'coming'+(t.guests?` (+${t.guests} guests)`:''),'rsvps')}${admStat(t.maybe,'maybe','rsvps')}${admStat(t.found,'of '+t.cadets+' cadets found')}${admStat(admMemberRows().length,'registered','members')}${admStat(t.accounts,'with accounts (signed in)','members')}${admStat(t.leads,'leads sent')}${admStat(t.vets,'veterans')}${admStat(t.circle,'Knight\'s Circle')}${admStat(t.mem,'in memoriam')}${tr?admStat(tr.u7,'visitors, last 7 days','traffic'):''}</div>
+  return `<div class="admstats">${admStat(t.pend,'waiting for you','approvals')}${admStat(t.coming,'coming'+(t.guests?` (+${t.guests} guests)`:''),'rsvps')}${admStat(t.maybe,'maybe','rsvps')}${admStat(t.bm,'booked at Bear Mountain','rsvps')}${admStat(t.found,'of '+t.cadets+' cadets found')}${admStat(admMemberRows().length,'registered','members')}${admStat(t.accounts,'with accounts (signed in)','members')}${admStat(t.leads,'leads sent')}${admStat(t.vets,'veterans')}${admStat(t.circle,'Knight\'s Circle')}${admStat(t.mem,'in memoriam')}${tr?admStat(tr.u7,'visitors, last 7 days','traffic'):''}</div>
     <h3>Found, by class</h3><div class="admcls">${cls.map(([c,[n,f]])=>`<div><span>${esc(c)}</span><i style="--w:${n?Math.round(f/n*100):0}%"></i><small>${f}/${n}</small></div>`).join('')}</div>
     <h3>Latest activity</h3>${admRecent(12)}`;
 }
@@ -1501,8 +1555,89 @@ function admMembers(){
 }
 function admRsvps(){
   const R=ADM.sum.rsvps;
-  return `<p class="note">Everyone who answered, from the forms and from accounts. Contact details are private to you.</p><div class="admtbl"><table><thead><tr><th>Coming</th><th>Name</th><th>Class</th><th>Guests</th><th>Email</th><th>Phone</th><th>City</th><th>From</th></tr></thead><tbody>
-    ${R.map(a=>`<tr><td><b>${esc(a.coming)}</b></td><td>${a.id&&byId[a.id]?`<a href="#${esc(a.id)}">${esc(byId[a.id].name)}</a>`:esc(a.name||'')}${a.priv?' <small class="note">(private)</small>':''}</td><td>${esc(a.cls||'')}</td><td>${a.guests||''}</td><td>${esc(a.email||'')}</td><td>${esc(a.phone||'')}</td><td>${esc(a.city||'')}</td><td><small class="note">${a.src==='account'?'account':'form'}</small></td></tr>`).join('')}</tbody></table></div>`;
+  return `<p class="note">Everyone who answered, from the forms and from accounts. Contact details are private to you.</p><div class="admtbl"><table><thead><tr><th>Coming</th><th>Name</th><th>Class</th><th>Guests</th><th>Staying</th><th>Email</th><th>Phone</th><th>City</th><th>From</th></tr></thead><tbody>
+    ${R.map(a=>`<tr><td><b>${esc(a.coming)}</b></td><td>${a.id&&byId[a.id]?`<a href="#${esc(a.id)}">${esc(byId[a.id].name)}</a>`:esc(a.name||'')}${a.priv?' <small class="note">(private)</small>':''}</td><td>${esc(a.cls||'')}</td><td>${a.guests||''}</td><td>${esc(stayText(a)||(a.stay==='notyet'?'not booked yet':''))}${a.nights?` <small class="note">${esc(a.nights)}</small>`:''}</td><td>${esc(a.email||'')}</td><td>${esc(a.phone||'')}</td><td>${esc(a.city||'')}</td><td><small class="note">${a.src==='account'?'account':'form'}</small></td></tr>`).join('')}</tbody></table></div>`;
+}
+// ---- Email everyone who RSVP'd (organizer only). Each person gets their own copy; the function never sends anyone the same mailing twice.
+const MAIL_DEFAULT = {key:'hotel-block-1', subject:'Reunion weekend: our hotel block at Bear Mountain', body:
+`Hi {first},
+
+Thanks for your RSVP for the NYMA reunion, May 14–16, 2027. We've reserved a block of 31 rooms at Bear Mountain for the nights of Friday, May 14 and Saturday, May 15, so a lot of us can stay at the same place.
+
+Bear Mountain is in the Hudson Highlands, just south of West Point and a short drive from NYMA. The historic Bear Mountain Inn, built in 1915, overlooks Hessian Lake, with hiking trails, views of the Hudson River, restaurants, bars and plenty of room to catch up with old friends.
+
+Our group rates, before tax:
+- Stone Cottages: 18 queen rooms, $250 a night. Shared living areas and fireplaces, good for a group of classmates who want to stay together.
+- Overlook Lodge: 11 rooms with two double beds and 2 king rooms, $265 a night.
+
+To book:
+- Online: https://secure.webrez.com/hotel/2126/?package_id=366852&date_from=20270514&date_to=20270516
+- By phone: 845-786-2731, extension 0. Say "Alumni Weekend 2027" to get the group rate.
+
+Rooms we haven't booked by March 30 go back to the hotel, so don't wait too long. If the block fills up, we'll try to add more rooms.
+
+Once you've booked, add where you're staying to your RSVP on nyma2027.com, and you'll see which classmates are staying where. If you RSVP'd with the form, sign in at nyma2027.com with this email address (there's no password; we email you a link), or just send the RSVP form again.
+
+Depending on interest, we may also hold a Friday evening welcome get-together at Bear Mountain to kick off the weekend. The idea is to make this a proper reunion weekend, not just a Saturday night dinner.
+
+See you in May,
+[YOUR NAME]`};
+const MAIL = {aud:{yes:true,maybe:true,unbooked:false}, sent:null};
+function mailRecips(){
+  const out=[], noEmail=[], seen=new Set();
+  for(const a of ADM.sum.rsvps){ const c=String(a.coming).toLowerCase(); if(!((c==='yes'&&MAIL.aud.yes)||(c==='maybe'&&MAIL.aud.maybe))) continue;
+    if(MAIL.aud.unbooked && a.stay && a.stay!=='notyet') continue;
+    const em=String(a.email||a.formEmail||'').trim().toLowerCase(), nm=(a.id&&byId[a.id]?byId[a.id].name:a.name)||'';
+    if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(em)){ noEmail.push(nm); continue; }
+    if(seen.has(em)) continue; seen.add(em); out.push({email:em, first:String(nm).trim().split(/\s+/)[0]||'', name:nm, coming:a.coming}); }
+  return {out,noEmail};
+}
+function mailHtml(body){
+  const lines=esc(body).split('\n'); let h='', list=false;
+  const link=t=>t.replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" style="color:#8a6d33">${/webrez/.test(u)?'Book online at the group rate':u.replace(/^https?:\/\//,'')}</a>`).replace(/\bnyma2027\.com\b(?![^<]*<\/a>)/g,'<a href="https://nyma2027.com/#coming" style="color:#8a6d33">nyma2027.com</a>');
+  let para=[];
+  const flush=()=>{ if(para.length){ h+=`<p style="margin:0 0 14px">${link(para.join('<br>'))}</p>`; para=[]; } };
+  for(const l of lines){ if(/^- /.test(l)){ flush(); if(!list){ h+='<ul style="margin:0 0 14px;padding-left:20px">'; list=true; } h+=`<li style="margin:4px 0">${link(l.slice(2))}</li>`; continue; }
+    if(list){ h+='</ul>'; list=false; } if(!l.trim()){ flush(); continue; } para.push(l); }
+  if(list) h+='</ul>'; flush();
+  const b=WEEKEND.blocks[0];
+  return `<div style="font-family:Georgia,serif;max-width:580px;margin:0 auto;color:#1a1a1a;font-size:16px;line-height:1.5">
+  <p style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#8a6d33;margin:0 0 14px">NYMA Reunion · May 14–16, 2027</p>${h}
+  <p style="margin:22px 0"><a href="${b.book}" style="background:#c8a95e;color:#0b1222;padding:12px 20px;text-decoration:none;font-weight:bold;border-radius:4px">Book your room</a> &nbsp; <a href="https://nyma2027.com/#coming" style="color:#8a6d33">Who's coming and where they're staying</a></p>
+  <p style="font-size:12px;color:#777">You're getting this because you RSVP'd for the reunion at nyma2027.com. Reply to this email to reach the organizer.</p></div>`;
+}
+function admMail(){
+  const {out,noEmail}=mailRecips(), d=MAIL.draft||(MAIL.draft={...MAIL_DEFAULT});
+  return `<p class="note">One email per person, sent from reunion@nyma2027.com, with replies going to you. Nobody sees anyone else's address. <b>{first}</b> becomes each person's first name. The same mailing never reaches anyone twice, so if it stops partway (the email service allows about 100 a day on the free plan), send it again the next day to finish.</p>
+    <div class="admform">
+      <div class="actions" style="margin:0 0 10px"><label><input type="checkbox" data-maud="yes"${MAIL.aud.yes?' checked':''} style="width:auto"> Coming</label> <label><input type="checkbox" data-maud="maybe"${MAIL.aud.maybe?' checked':''} style="width:auto"> Maybe</label> <label><input type="checkbox" data-maud="unbooked"${MAIL.aud.unbooked?' checked':''} style="width:auto"> Only people who haven't said where they're staying</label></div>
+      <p style="margin:0 0 6px"><b>${out.length}</b> ${out.length===1?'person':'people'} with an email address${noEmail.length?`; <b>${noEmail.length}</b> RSVP'd without one and can't be emailed (${esc(noEmail.slice(0,12).join(', '))}${noEmail.length>12?', …':''})`:''}. <span id="mailDone" class="note"></span></p>
+      <details style="margin:0 0 12px"><summary class="note">Show the list</summary><div class="admlist">${out.map(r=>`<div>${esc(r.name)} <small class="note">${esc(r.email)} · ${esc(r.coming)}</small></div>`).join('')}</div></details>
+      <label>Mailing name (keeps track of who already got it) <input class="fin" id="mailKey" value="${esc(d.key)}"></label>
+      <label>Subject <input class="fin" id="mailSubj" value="${esc(d.subject)}"></label>
+      <label>Message (a line starting with "- " becomes a bullet; links work as typed) <textarea class="fin" id="mailBody" style="min-height:420px;font:15px/1.5 Georgia,serif">${esc(d.body)}</textarea></label>
+      <div class="actions"><button class="btn" type="button" id="mailPrev">Preview</button><button class="btn" type="button" id="mailTest">Send me a test</button><button class="btn pri" type="button" id="mailSend">Send to ${out.length} ${out.length===1?'person':'people'}</button> <span class="note" id="mailMsg"></span></div>
+      <div id="mailPreview"></div>
+    </div>`;
+}
+function admMailWire(){
+  const k=document.getElementById('mailKey'), sj=document.getElementById('mailSubj'), bd=document.getElementById('mailBody'), msg=document.getElementById('mailMsg');
+  const keep=()=>{ MAIL.draft={key:k.value.trim(),subject:sj.value,body:bd.value}; };
+  [k,sj,bd].forEach(x=>x.addEventListener('input',()=>{ keep(); document.getElementById('mailSend').dataset.arm=''; }));
+  document.querySelectorAll('[data-maud]').forEach(c=>c.addEventListener('change',()=>{ MAIL.aud[c.dataset.maud]=c.checked; keep(); renderAdmin(); }));
+  const showDone=async()=>{ if(!k.value.trim()) return; const {data}=await SB.from('mail_sends').select('email').eq('mailing',k.value.trim()); const n=(data||[]).length;
+    const left=mailRecips().out.filter(r=>!(data||[]).some(x=>x.email===r.email)).length;
+    document.getElementById('mailDone').textContent=n?`Already sent to ${n}; ${left} still to go.`:''; };
+  showDone();
+  const guard=()=>{ if(/\[YOUR NAME\]|\[[A-Z ]{3,}\]/.test(bd.value+sj.value)){ msg.textContent='Replace the [BRACKETED] placeholder first.'; return false; } if(!k.value.trim()||!sj.value.trim()||!bd.value.trim()){ msg.textContent='Fill in the mailing name, subject and message.'; return false; } return true; };
+  const go=async(test)=>{ keep(); const {out}=mailRecips(); msg.textContent=test?'Sending you a test…':'Sending…';
+    const {data,error}=await SB.functions.invoke('notify-message',{body:{kind:'mailing',mailing:k.value.trim(),subject:sj.value.trim(),html:mailHtml(bd.value),text:bd.value,to:test?[]:out,test,test_first:(SBME&&SBME.card&&byId[SBME.card]?byId[SBME.card].name.split(' ')[0]:'')}});
+    if(error){ msg.textContent='Not sent: '+await fnErr(error); return; }
+    msg.textContent=test?'Test sent to your email.':data.error?`Sent ${data.sent}. Stopped: ${data.error}. Send again later to finish the rest.`:`Sent to ${data.sent} ${data.sent===1?'person':'people'}.${data.left?` ${data.left} left; send again later to finish.`:''}`; showDone(); };
+  document.getElementById('mailPrev').addEventListener('click',()=>{ keep(); document.getElementById('mailPreview').innerHTML=`<div style="background:#fff;border-radius:4px;padding:22px;margin-top:14px"><p style="font:13px system-ui;color:#555;margin:0 0 12px">Subject: <b>${esc(sj.value.replace('{first}','Alex'))}</b></p>${mailHtml(bd.value).replaceAll('{first}','Alex')}</div>`; });
+  document.getElementById('mailTest').addEventListener('click',()=>{ if(guard()) go(true); });
+  document.getElementById('mailSend').addEventListener('click',e=>{ const b=e.currentTarget; if(!guard()) return;
+    if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent=`Click again to send to ${mailRecips().out.length}`; return; } b.dataset.arm=''; b.disabled=true; go(false).finally(()=>{ b.disabled=false; b.textContent='Send again (only reaches people who haven\'t got it)'; }); });
 }
 function admTrafficCalc(){
   if(!ADM.S) return null; const V=ADM.S.visits||[], me=new Set(['claudetest01']); let mine='';
@@ -1534,7 +1669,7 @@ function admCsv(kind){
   const q=v=>{ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
   let rows=[];
   if(kind==='members') rows=[['Name','Class','How registered','Email','Joined','Last sign-in','RSVP','Guests','City','Work','Branch','Rank','Circle','Not in yearbooks','Card ID'],...admMemberRows().map(m=>[m.nm,m.cl,m.how,m.email,m.joined,m.last_sign_in,m.rsvpX,m.guests,m.cityX,m.work,(BR_STYLE[m.branch]||[])[1]||'',m.rank,m.circle?'yes':'',m.extra?'yes':'',m.card_id])];
-  if(kind==='rsvps') rows=[['Coming','Name','Class','Guests','Email','Phone','City','Work','Source','Private','Card ID'],...ADM.sum.rsvps.map(a=>[a.coming,a.name,a.cls,a.guests||'',a.email,a.phone,a.city,a.work,a.src,a.priv?'yes':'',a.id])];
+  if(kind==='rsvps') rows=[['Coming','Name','Class','Guests','Staying','Nights','Email','Phone','City','Work','Source','Private','Card ID'],...ADM.sum.rsvps.map(a=>[a.coming,a.name,a.cls,a.guests||'',stayText(a)||(a.stay==='notyet'?'not booked yet':''),a.nights||'',a.email,a.phone,a.city,a.work,a.src,a.priv?'yes':'',a.id])];
   if(kind==='responses') rows=ADM.S?(ADM.S.responses||[]).map(r=>r.slice(1)):[];
   const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`nyma-${kind}-${new Date().toISOString().slice(0,10)}.csv`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
