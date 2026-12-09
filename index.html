@@ -879,8 +879,6 @@ function weekendHtml(A){
   </div><div>
     <div class="actions" style="margin:0 0 14px"><a class="btn pri big" href="${b.book}" target="_blank" rel="noopener">Book online at the group rate</a></div>
     <dl><dt>By phone</dt><dd><a href="tel:+1${b.phone.replace(/\D/g,'')}">${esc(b.phone)}</a>, extension ${esc(b.ext)}</dd><dt>Group name</dt><dd><b>${esc(b.code)}</b></dd><dt>Nights</dt><dd>${esc(b.nights)}</dd><dt>Hotel</dt><dd><a href="${b.site}" target="_blank" rel="noopener">visitbearmountain.com</a></dd></dl>
-    <p style="margin:14px 0 4px"><b>The weekend</b></p>
-    <ul class="sched"><li>Friday, May 14: arrivals. A welcome get-together at Bear Mountain is being planned, depending on interest.</li><li>Saturday, May 15: the reunion.</li><li>Sunday, May 16: departures.</li></ul>
     <div class="actions" style="margin:14px 0 0"><button class="btn" type="button" data-rsvp="1">${SBME&&SBME.card?'Update my RSVP and hotel':'RSVP or update where you\'re staying'}</button></div>
   </div></div></div></details>`;
 }
