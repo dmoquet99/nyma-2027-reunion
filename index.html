@@ -1608,7 +1608,8 @@ function mailHtml(body){
 }
 function admMail(){
   const {out,noEmail}=mailRecips(), d=MAIL.draft||(MAIL.draft={...MAIL_DEFAULT});
-  return `<p class="note">One email per person, sent from reunion@nyma2027.com, with replies going to you. Nobody sees anyone else's address. <b>{first}</b> becomes each person's first name. The same mailing never reaches anyone twice, so if it stops partway (the email service allows about 100 a day on the free plan), send it again the next day to finish.</p>
+  return `<div class="mine-bar" id="unsentBox" hidden><span id="unsentTxt"></span><button class="btn pri" type="button" id="unsentGo">Send them now</button></div>
+    <p class="note">One email per person, sent from reunion@nyma2027.com, with replies going to you. Nobody sees anyone else's address. <b>{first}</b> becomes each person's first name. The same mailing never reaches anyone twice, so if it stops partway (the email service allows about 100 a day on the free plan), send it again the next day to finish.</p>
     <div class="admform">
       <div class="actions" style="margin:0 0 10px"><label><input type="checkbox" data-maud="yes"${MAIL.aud.yes?' checked':''} style="width:auto"> Coming</label> <label><input type="checkbox" data-maud="maybe"${MAIL.aud.maybe?' checked':''} style="width:auto"> Maybe</label> <label><input type="checkbox" data-maud="unbooked"${MAIL.aud.unbooked?' checked':''} style="width:auto"> Only people who haven't said where they're staying</label></div>
       <p style="margin:0 0 6px"><b>${out.length}</b> ${out.length===1?'person':'people'} with an email address${noEmail.length?`; <b>${noEmail.length}</b> RSVP'd without one and can't be emailed (${esc(noEmail.slice(0,12).join(', '))}${noEmail.length>12?', …':''})`:''}. <span id="mailDone" class="note"></span></p>
@@ -1629,6 +1630,11 @@ function admMailWire(){
     const left=mailRecips().out.filter(r=>!(data||[]).some(x=>x.email===r.email)).length;
     document.getElementById('mailDone').textContent=n?`Already sent to ${n}; ${left} still to go.`:''; };
   showDone();
+  (async()=>{ const {data}=await SB.from('contacts').select('id').eq('sent',false); const n=(data||[]).length; const bx=document.getElementById('unsentBox'); if(!bx||!n) return;
+    document.getElementById('unsentTxt').innerHTML=`<b>${n} site ${n===1?'message':'messages'}</b> never got ${n===1?'its':'their'} email alert to the person ${n===1?'it was':'they were'} sent to (the email key was broken).`; bx.hidden=false;
+    document.getElementById('unsentGo').addEventListener('click',async e=>{ const b=e.currentTarget; b.disabled=true; b.textContent='Sending…';
+      const {data:r,error}=await SB.functions.invoke('notify-message',{body:{kind:'resend_unsent'}});
+      document.getElementById('unsentTxt').textContent=error?'Not sent: '+await fnErr(error):`Sent ${r.sent} of ${r.found}.`+((r.problems||[]).length?' Not sent: '+r.problems.join('; '):''); b.remove(); }); })();
   const guard=()=>{ if(/\[YOUR NAME\]|\[[A-Z ]{3,}\]/.test(bd.value+sj.value)){ msg.textContent='Replace the [BRACKETED] placeholder first.'; return false; } if(!k.value.trim()||!sj.value.trim()||!bd.value.trim()){ msg.textContent='Fill in the mailing name, subject and message.'; return false; } return true; };
   const go=async(test)=>{ keep(); const {out}=mailRecips(); msg.textContent=test?'Sending you a test…':'Sending…';
     const {data,error}=await SB.functions.invoke('notify-message',{body:{kind:'mailing',mailing:k.value.trim(),subject:sj.value.trim(),html:mailHtml(bd.value),text:bd.value,to:test?[]:out,test,test_first:(SBME&&SBME.card&&byId[SBME.card]?byId[SBME.card].name.split(' ')[0]:'')}});
