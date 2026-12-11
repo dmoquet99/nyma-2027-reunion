@@ -798,6 +798,10 @@ function matchPerson(name, cls){
 
 /* Approved submissions from the organizer's sheet */
 const FOUND = {}, NOW = {};
+// Public pages show only city/state/country. People sometimes type a full street address into "where you live":
+// drop any comma part with a number in it (street, apt, unit, PO box) and any trailing ZIP code.
+function pubCity(v){ const s=String(v||'').trim(); if(!/\d/.test(s)) return s;
+  return s.split(',').map(x=>x.trim().replace(/\s*\b\d{5}(-\d{4})?\b\s*$/,'').trim()).filter(x=>x && !/\d/.test(x) && !/^(apt|apartment|suite|ste|unit|#)\b/i.test(x)).join(', '); }
 function parseCSV(t){
   const rows=[]; let row=[], f='', q=false;
   for (let i=0;i<t.length;i++){ const c=t[i];
@@ -826,7 +830,7 @@ async function loadApproved(){
     else if (t==='claim' && byId[id]) { FOUND[id] = 1; const d = kv(det); const prev = NOW[id] || {};
       if (!d.Circle || d.Coming || msg) { const f = FEED.find(x=>x.id===id); const nn = isNaN(n)?0:n;
         if (f) { f.n = Math.max(f.n, nn); if (msg) f.text = msg; f.date = date; } else FEED.push({id, text:msg||'', date, n:nn}); }
-      NOW[id] = {...prev, ...Object.fromEntries(Object.entries(d).filter(x=>x[1])), msg: msg || prev.msg};
+      NOW[id] = {...prev, ...Object.fromEntries(Object.entries(d).filter(x=>x[1])), msg: msg || prev.msg}; if (NOW[id].City) NOW[id].City = pubCity(NOW[id].City);
       if ((d.Circle||'').toLowerCase()==='yes') CIRCLE[id] = {offers:d.Offers||'', help:d.Help||'', tier:(d.Tier||'').toLowerCase(), work:NOW[id].Work||''};
       if (d.Coming) att.push({id, name:byId[id].name, cls:byId[id].cls, note:d.Coming.toLowerCase()==='maybe'?'maybe':d.Coming.toLowerCase()==='no'?'no':'', stay:stayKey(d.Staying), stayOther:d.Hotel||''}); }
     else if (t==='lead' && byId[id]) FOUND[id] = FOUND[id] || 'lead';
@@ -1181,7 +1185,7 @@ async function loadLive(){
     LIVE.acc={}; acc.forEach(a=>(LIVE.acc[a.card_id]=LIVE.acc[a.card_id]||[]).push(a));
     LIVE.svc={}; VETS.clear(); svc.forEach(v=>{ LIVE.svc[v.card_id]=v; if(v.branch) VETS.set(v.card_id,v.branch); });
     // once someone owns their card, their own edits are what shows
-    cards.forEach(c=>{ if(c.user_id && byId[c.card_id]){ FOUND[c.card_id]=1; NOW[c.card_id]={...(NOW[c.card_id]||{}), City:c.city||'', Work:c.work||'', Link:c.link||'', msg:c.about||''}; } });
+    cards.forEach(c=>{ if(c.user_id && byId[c.card_id]){ FOUND[c.card_id]=1; NOW[c.card_id]={...(NOW[c.card_id]||{}), City:pubCity(c.city), Work:c.work||'', Link:c.link||'', msg:c.about||''}; } });
     // Knight's Circle set from an account replaces the older form entry
     cards.forEach(c=>{ if(!c.user_id || c.circle==null || !byId[c.card_id]) return;
       if(c.circle) CIRCLE[c.card_id]={tier:(CIRCLE[c.card_id]||{}).tier||'', offers:c.circle_offers||'', help:c.circle_help||'', work:c.work||''}; else delete CIRCLE[c.card_id]; });
