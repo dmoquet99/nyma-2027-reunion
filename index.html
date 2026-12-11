@@ -393,7 +393,7 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
 <dialog id="dlg" aria-labelledby="pName"><div style="position:relative"><button class="x" id="dlgX" aria-label="Close">×</button><div class="card" id="card"></div></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="data.js?v=ba116457"></script>
+<script src="data.js?v=97e2e728"></script>
 <script src="notes.js?v=ba116457"></script>
 <script src="attendees.js?v=ba116457"></script>
 <script>
@@ -403,6 +403,11 @@ const byId = Object.fromEntries(D.people.map(p => [p.id, p]));
 const store = (() => { try { const k='yb-confirm'; return { get(){ try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}} }, set(v){ try{localStorage.setItem(k,JSON.stringify(v))}catch(e){} } } } catch(e){ return {get(){return {}},set(){}} } })();
 let confirms = store.get();   // faceKey -> 'yes' | 'no'
 const fk = f => f.pg + ':' + f.r.join(',');
+// face thumbnails live in ft/<year>.json (one file per yearbook), fetched only when a card shows them
+const FT={}, FT_LOAD={};
+function ftBook(y){ return FT_LOAD[y] || (FT_LOAD[y]=fetch('ft/'+y+'.json?v='+((D.ftv||{})[y]||'')).then(r=>r.ok?r.json():{}).then(j=>FT[y]=j).catch(()=>(FT_LOAD[y]=null,{}))); }
+function ftFill(){ document.querySelectorAll('img[data-ft]:not([data-ftd])').forEach(img=>{ img.dataset.ftd='1'; const k=img.dataset.ft, y=bookOf(k.split(':')[0]); ftBook(y).then(j=>{ if(j&&j[k]) img.src=j[k]; }); }); }
+new MutationObserver(ftFill).observe(document.documentElement,{childList:true,subtree:true});
 const surname = n => { const s=n.split(' '); return (s.length>2 && s[s.length-2]==='St.') ? 'St. '+s[s.length-1] : s[s.length-1]; };
 D.people.sort((a,b) => surname(a.name).localeCompare(surname(b.name)));
 
@@ -506,11 +511,11 @@ function openCard(id){
       ${mine ? '<p class="note" style="margin:8px 0 0">Notes classmates leave for you show up here.</p>' : `<div class="actions" style="margin-top:8px"><button class="btn" data-act="note">Leave a note for ${esc(first)}</button></div>`}
     </div>
     ${p.extra ? '' : `<div class="sec"><h3>Appears in <b>${t.length}</b> photo${t.length===1?'':'s'}</h3>
-      ${t.length ? `<div class="thumbs">${t.map(f=>`<div style="position:relative"><button class="th" data-pg="${f.pg}" data-k="${fk(f)}" aria-label="Open spread ${f.pg}" style="width:100%"><img src="${f.t}" alt=""><small>p. ${f.pg}</small></button><button class="notme" data-no="${fk(f)}" title="${mine?'Not me':'Not '+esc(first)}" aria-label="${mine?'Not me':'Not '+esc(p.name)}">×</button></div>`).join('')}</div><p class="note" style="margin:6px 0 0">Wrong person in a photo? Tap the × on it.</p>` : '<p class="ph">No confident matches.</p>'}
+      ${t.length ? `<div class="thumbs">${t.map(f=>`<div style="position:relative"><button class="th" data-pg="${f.pg}" data-k="${fk(f)}" aria-label="Open spread ${f.pg}" style="width:100%"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-ft="${fk(f)}" alt=""><small>p. ${f.pg}</small></button><button class="notme" data-no="${fk(f)}" title="${mine?'Not me':'Not '+esc(first)}" aria-label="${mine?'Not me':'Not '+esc(p.name)}">×</button></div>`).join('')}</div><p class="note" style="margin:6px 0 0">Wrong person in a photo? Tap the × on it.</p>` : '<p class="ph">No confident matches.</p>'}
     </div>`}
     ${mentHtml(id)}
     ${m.length ? `<div class="sec"><h3>Help confirm · <b>${m.length}</b> possible</h3><div style="display:grid;gap:8px">
-      ${m.map(f=>`<div class="maybe-row" data-k="${fk(f)}"><img src="${f.t}" alt=""><div class="q">${mine?'Is this you?':'Is this '+esc(first)+'?'} <span class="note">Spread ${f.pg} · similarity ${f.sim.toFixed(2)}</span></div>
+      ${m.map(f=>`<div class="maybe-row" data-k="${fk(f)}"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-ft="${fk(f)}" alt=""><div class="q">${mine?'Is this you?':'Is this '+esc(first)+'?'} <span class="note">Spread ${f.pg} · similarity ${f.sim.toFixed(2)}</span></div>
         <div class="yn"><button class="btn pri" data-yes="${fk(f)}">Yes</button><button class="btn" data-no="${fk(f)}">No</button><button class="btn" data-see="${f.pg}|${fk(f)}">See</button></div></div>`).join('')}
     </div></div>` : ''}
     ${p.mem || mine || owned ? '' : `<p class="optout">Know that ${esc(first)} has passed away? <button class="btn" data-memorial="${p.id}">Let us know</button></p>`}
