@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NYMA Reunion · May 14–16, 2027</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#101a2e">
 <meta name="description" content="We're beating the bushes for lost NYMA cadets. Find yourself in the Shrapnel, claim your card and RSVP for the reunion, May 14–16, 2027.">
 <meta property="og:title" content="NYMA Reunion · May 14–16, 2027">
 <meta property="og:description" content="We're beating the bushes for lost NYMA cadets. Find yourself in the Shrapnel, claim your card, RSVP. One year or four, you're welcome.">
@@ -1076,7 +1082,7 @@ function renderJump(){
   jl.innerHTML = jres.length ? jres.map((p,i)=>`<li role="option" data-id="${p.id}" aria-selected="${i===0}">${p.portrait?`<img src="${pic(p)}" alt="">`:'<span class="ph0"></span>'}<span>${esc(p.name)}</span><small>${clsL(p)}</small></li>`).join('') : '<li aria-disabled="true">No cadet by that name in the yearbooks</li>';
   jl.hidden = false; jump.setAttribute('aria-expanded','true');
 }
-function goTo(id){ jl.hidden = true; jump.value = ''; location.hash = id; }
+function goTo(id){ jl.hidden = true; jump.value = ''; const qq=document.getElementById('q'); if (qq && qq.value) { qq.value=''; renderWall(); } location.hash = id; }
 jump.addEventListener('input', renderJump);
 jump.addEventListener('input', () => { const q=document.getElementById('q'); if (q && q.value!==jump.value) { q.value=jump.value; renderWall(); } });
 jump.addEventListener('keydown', e => {
