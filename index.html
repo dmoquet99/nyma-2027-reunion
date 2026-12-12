@@ -1025,7 +1025,7 @@ document.addEventListener('click', e => {
   const kcb = e.target.closest('[data-circle]'); if (kcb) return openCircle(kcb.dataset.circle);
   const cfb = e.target.closest('[data-cf]'); if (cfb) { CF = cfb.dataset.cf; return renderComing(); }
   const dcb = e.target.closest('[data-dec]'); if (dcb) { CDEC = dcb.dataset.dec; return renderComing(); }
-  const tl = e.target.closest('.tile, .tile-lite'); if (tl) return openCard(tl.dataset.id);
+  const tl = e.target.closest('.tile, .tile-lite, .hfi'); if (tl) return openCard(tl.dataset.id);
   const rv = e.target.closest('[data-rsvp]'); if (rv) return openRsvp();
   const cl = e.target.closest('[data-claim]'); if (cl) { dlg.dataset.id = cl.dataset.claim; return openForm(cl.dataset.claim, 'me'); }
   const oo = e.target.closest('[data-optout]'); if (oo) return openOptout(oo.dataset.optout);
