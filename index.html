@@ -1147,13 +1147,18 @@ function parseCity(raw){
 }
 const stPin=st=>({lat:ST_C[st][0],lng:ST_C[st][1],place:US_ST[st]+' (town not given)'});
 async function geocode(city){
-  const key='geo3:'+city.toLowerCase().trim(), hit=gstore(key); if (hit) return hit.lat==null?null:hit;
+  const key='geo4:'+city.toLowerCase().trim(), hit=gstore(key); if (hit) return hit.lat==null?null:hit;
   const parts=parseCity(city); if(!parts.length) return null;
   const save=o=>{ gstore(key,o||{lat:null}); return o; };
   // a bare state ("Florida", "CT", "NY") goes to the middle of that state; "New York" alone means the city
   if(parts.length===1 && parts[0].toLowerCase()!=='new york'){ const st=stateOf(parts[0]); if(st) return save(stPin(st)); }
   const st=parts.length>1?stateOf(parts[parts.length-1]):null, hint=parts.slice(1).join(' ').toLowerCase();
-  let res=[]; try{ const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name='+encodeURIComponent(parts[0])); res=(await r.json()).results||[]; }catch(e){ return null; }
+  let res=[], hint2=''; try{
+    // "Cali Colombia", "LIC Queens baby": if the full text finds nothing, drop trailing words and use them as a place hint
+    const w=parts[0].split(' ');
+    for(let k=w.length;k>=1&&!res.length;k--){ const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name='+encodeURIComponent(w.slice(0,k).join(' '))); res=(await r.json()).results||[]; if(res.length) hint2=w.slice(k).join(' ').toLowerCase(); }
+  }catch(e){ return null; }
+  if(hint2 && !st && !hint){ const m=res.filter(x=>[x.admin1,x.admin2,x.country].join(' ').toLowerCase().split(/[ ,]+/).some(t=>t && hint2.split(' ').includes(t))); if(m.length) res=m; }
   if(st){ res=res.filter(x=>x.country_code==='US' && (x.admin1||'').toLowerCase()===US_ST[st].toLowerCase()); if(!res.length) return save(stPin(st)); }
   else if(hint){ const m=res.filter(x=>[x.admin1,x.country,x.country_code].join(' ').toLowerCase().includes(hint) || (hint==='uk' && x.country_code==='GB') || (hint==='korea' && x.country_code==='KR')); if(m.length) res=m; }
   res.sort((a,b)=>(b.population||0)-(a.population||0)); const b=res[0]; if(!b) return save(null);
@@ -1311,7 +1316,7 @@ async function loadLive(){
     LIVE.acc={}; acc.forEach(a=>(LIVE.acc[a.card_id]=LIVE.acc[a.card_id]||[]).push(a));
     LIVE.svc={}; VETS.clear(); svc.forEach(v=>{ LIVE.svc[v.card_id]=v; if(v.branch) VETS.set(v.card_id,v.branch); });
     // once someone owns their card, their own edits are what shows
-    cards.forEach(c=>{ if(c.user_id && byId[c.card_id]){ FOUND[c.card_id]=1; NOW[c.card_id]={...(NOW[c.card_id]||{}), City:pubCity(c.city), Work:c.work||'', Link:c.link||'', msg:c.about||''}; } });
+    cards.forEach(c=>{ if(c.user_id && byId[c.card_id]){ FOUND[c.card_id]=1; const o=NOW[c.card_id]||{}; NOW[c.card_id]={...o, City:pubCity(c.city)||o.City||'', Work:c.work||o.Work||'', Link:c.link||o.Link||'', msg:c.about||o.msg||''}; } });
     // Knight's Circle set from an account replaces the older form entry
     cards.forEach(c=>{ if(!c.user_id || c.circle==null || !byId[c.card_id]) return;
       if(c.circle) CIRCLE[c.card_id]={tier:(CIRCLE[c.card_id]||{}).tier||'', offers:c.circle_offers||'', help:c.circle_help||'', work:c.work||''}; else delete CIRCLE[c.card_id]; });
