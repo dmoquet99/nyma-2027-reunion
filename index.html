@@ -470,7 +470,7 @@ const GTAG = {};  // approved by organizer: faceKey -> 'yes' | 'no'
 const tagState = k => GTAG[k] || confirms[k];
 function tagged(id){ return D.faces.filter(f => f.w===id && tagState(fk(f))!=='no' && (f.s==='match' || (f.s==='maybe' && tagState(fk(f))==='yes'))); }
 function maybes(id){ return D.faces.filter(f => f.w===id && f.s==='maybe' && !tagState(fk(f))); }
-const clsL = p => p.staff ? 'NYMA Staff · '+p.staff : p.extra && !p.cls ? 'NYMA' : p.cls ? 'Class of '+p.cls : 'Lower School';
+const clsL = p => p.staff ? 'NYMA Staff · '+p.staff : p.extra && !p.cls ? 'NYMA' : p.cls ? 'Class of '+p.cls+(p.clsEst?' (est.)':'') : 'Lower School';
 function esc(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 function stats(){
@@ -521,7 +521,7 @@ function renderConfirmQueue(){ const box=document.getElementById('hconf'); if(!b
   box.querySelector('summary').innerHTML = `Help confirm photo matches in the ${esc(yr)} Shrapnel <b>${q.length}</b><span>Show ▾</span>`;
   const show = q.slice(0,6);
   document.getElementById('hconfList').innerHTML = `<p class="note" style="margin:8px 0">The site thinks these faces might be the person named. If you know, tap Yes or No. It takes a second and makes the tags better for everyone.</p>` +
-    show.map(f=>{ const p=byId[f.w]; return `<div class="maybe-row" data-k="${fk(f)}"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-ft="${fk(f)}" alt=""><div class="q">Is this <b>${esc(p.name)}</b>${p.staff?'':` <span class="note">(${p.cls?'Class of '+esc(p.cls):'Lower School'})</span>`}? <span class="note">Spread ${f.pg}</span></div>
+    show.map(f=>{ const p=byId[f.w]; return `<div class="maybe-row" data-k="${fk(f)}"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-ft="${fk(f)}" alt=""><div class="q">Is this <b>${esc(p.name)}</b>${p.staff?'':` <span class="note">(${p.cls?'Class of '+esc(p.cls)+(p.clsEst?' (est.)':''):'Lower School'})</span>`}? <span class="note">Spread ${f.pg}</span></div>
       <div class="yn"><button class="btn pri" data-qyes="${fk(f)}" data-w="${p.id}">Yes</button><button class="btn" data-qno="${fk(f)}" data-w="${p.id}">No</button><button class="btn" data-qsee="${f.pg}|${fk(f)}">See</button></div></div>`; }).join('') +
     (q.length>6?`<p class="note" style="margin:8px 0 0">${q.length-6} more after these.</p>`:'');
 }
@@ -576,7 +576,7 @@ function openCard(id){
     ${mine ? `<div class="mine-bar"><span><b>This is your page.</b> Classmates see it just like this. Keep it current.</span><a class="btn pri" href="#signin">Edit my page</a></div>` : ''}
     <div><div class="rkl">${p.rank ? p.rank+' · ' : ''}${clsL(p)}</div><h2 id="pName">${esc(p.name)}</h2></div>
     <div class="cols">
-      <div class="bio"><h3>Then</h3>${p.extra ? `<p style="margin:0">${p.cls?'Class of '+esc(p.cls)+'. ':''}Not pictured in the yearbooks on this site. ${esc(first)} added this page.</p>` : bioHtml(p)}</div>
+      <div class="bio"><h3>Then</h3>${p.extra ? `<p style="margin:0">${p.cls?'Class of '+esc(p.cls)+(p.clsEst?' (est.)':'')+'. ':''}Not pictured in the yearbooks on this site. ${esc(first)} added this page.</p>` : bioHtml(p)}</div>
       ${p.mem ? `<div><h3>In Memoriam</h3><p class="memline">${esc(p.mem.years)}</p>${p.mem.src?`<p class="note">Obituary: ${esc(p.mem.src)}</p>`:''}
         ${/^https?:\/\//.test(p.mem.obit||'')?`<div class="actions"><a class="btn pri" href="${esc(p.mem.obit)}" target="_blank" rel="noopener">Read obituary</a></div>`:''}</div>`
       : `<div><h3>Now</h3>${CIRCLE[id] ? `<div class="kcbadge"><b>Knight's Circle</b>${CIRCLE[id].offers?' · '+esc(CIRCLE[id].offers):''}</div>` : ''}${nowHtml(id)}
@@ -605,13 +605,13 @@ function openCard(id){
 function pic(p){ return p.cover || p.portrait; }
 function portCap(p, y){
   if (!y) return '';
-  return `${y.y} Shrapnel · ${y.cls==='staff' ? 'staff portrait' : y.cls === y.y ? 'senior portrait' : (y.cls?'Class of '+y.cls:'Lower School')+' portrait'} · spread ${y.page}`;
+  return `${y.y} Shrapnel · ${y.cls==='staff' ? 'staff portrait' : y.cls === y.y ? 'senior portrait' : (y.cls?'Class of '+y.cls+(y.clsEst?' (est.)':''):'Lower School')+' portrait'} · spread ${y.page}`;
 }
 function timelineHtml(p){
   const ys = p.yrs || [];
   if (!ys.length) return '';
   return `<div class="tl"><h3>In the yearbooks</h3>${ys.map(y => `<button class="tl-row${y.img===p.portrait?' on':''}" data-port="${y.img}" data-pg="${y.page}" data-cap="${esc(portCap(p,y))}" ${y.img?'':'disabled'}>
-      ${y.img?`<img src="${y.img}" alt="" data-go="${p.id}|${y.page}" title="Open the ${y.y} Shrapnel to this page">`:'<span class="ph0"></span>'}<span><b>${y.y} Shrapnel</b><small>${y.cls==='staff'?'Staff':y.cls===y.y?'Senior':y.cls?'Class of '+y.cls:'Lower School'}${y.rank?' · '+esc(y.rank):''}</small><small>Spread ${y.page}</small></span></button>`).join('')}
+      ${y.img?`<img src="${y.img}" alt="" data-go="${p.id}|${y.page}" title="Open the ${y.y} Shrapnel to this page">`:'<span class="ph0"></span>'}<span><b>${y.y} Shrapnel</b><small>${y.cls==='staff'?'Staff':y.cls===y.y?'Senior':y.cls?'Class of '+y.cls+(y.clsEst?' (est.)':''):'Lower School'}${y.rank?' · '+esc(y.rank):''}</small><small>Spread ${y.page}</small></span></button>`).join('')}
     ${ys.length>1?'<p class="note" style="margin:0">Tap a year to see that portrait.</p>':''}</div>`;
 }
 let composed = '';
@@ -721,7 +721,7 @@ function bioHtml(p){
   if (parts.length) return parts.join('');
   const ys = p.yrs || [];
   if (p.staff) return `<p style="margin:0">NYMA ${esc(p.staff)}, pictured in the ${ys.map(y=>y.y).join(' and ')} Shrapnel.</p>`;
-  return `<p style="margin:0">${ys.map(y => y.cls===y.y ? `Senior in the ${y.y} Shrapnel.` : `In the ${y.y} Shrapnel as ${y.cls?'Class of '+y.cls:'Lower School'}.`).join(' ')}</p>`;
+  return `<p style="margin:0">${ys.map(y => y.cls===y.y ? `Senior in the ${y.y} Shrapnel.` : `In the ${y.y} Shrapnel as ${y.cls?'Class of '+y.cls+(y.clsEst?' (est.)':''):'Lower School'}.`).join(' ')}</p>`;
 }
 function openNote(id){
   const p = byId[id];
@@ -951,7 +951,7 @@ function renderHelpFind(){ const el=document.getElementById('hfind'); if(!el) re
   const pick = [...src].sort((a,b)=>h(a.id)-h(b.id)).slice(0,6);
   el.hidden=false;
   el.innerHTML = `<div class="hfind-h"><h3>Do you know where they are?</h3><span>${near.length>=6?`Classmates near your class year we haven't found yet.`:`Still looking for ${pool.length.toLocaleString()} cadets.`} Tap one if you know how to reach them.</span><button type="button" class="chip" id="hfMore">Show others</button></div>`+
-    `<div class="hfind-g">${pick.map(p=>`<button class="hfi" data-id="${p.id}"><img src="${pic(p)}" alt="" loading="lazy"><b>${esc(p.name)}</b><small>${p.cls?'Class of '+esc(p.cls):'Lower School'}</small></button>`).join('')}</div>`;
+    `<div class="hfind-g">${pick.map(p=>`<button class="hfi" data-id="${p.id}"><img src="${pic(p)}" alt="" loading="lazy"><b>${esc(p.name)}</b><small>${p.cls?'Class of '+esc(p.cls)+(p.clsEst?' (est.)':''):'Lower School'}</small></button>`).join('')}</div>`;
 }
 document.addEventListener('click',e=>{ if(e.target.closest('#hfMore')){ HF_SEED=Math.random(); renderHelpFind(); } });
 function renderFeed(){ renderBoard(); renderHelpFind();
@@ -960,7 +960,7 @@ function renderFeed(){ renderBoard(); renderHelpFind();
   document.getElementById('feed').innerHTML = F.map(f => { const p = byId[f.id];
     const now = NOW[p.id] || {}, c = (now.Coming||'').toLowerCase();
     const line = [now.City, now.Work].filter(Boolean).map(esc).join(' · ');
-    return `<button class="fitem tile-lite" data-id="${p.id}">${p.portrait?`<img src="${pic(p)}" alt="">`:'<span class="ph0"></span>'}<span><b>${esc(p.name)}</b><small>${p.staff?'Faculty & Staff':p.cls?'Class of '+esc(p.cls):'Lower School'}${c==='yes'?' · Coming in May':c==='maybe'?' · Maybe in May':''}</small>${f.text?`<q>${esc(f.text.length>160?f.text.slice(0,157)+'…':f.text)}</q>`:''}${line?`<small style="display:block">${line}</small>`:''}</span></button>`; }).join('');
+    return `<button class="fitem tile-lite" data-id="${p.id}">${p.portrait?`<img src="${pic(p)}" alt="">`:'<span class="ph0"></span>'}<span><b>${esc(p.name)}</b><small>${p.staff?'Faculty & Staff':p.cls?'Class of '+esc(p.cls)+(p.clsEst?' (est.)':''):'Lower School'}${c==='yes'?' · Coming in May':c==='maybe'?' · Maybe in May':''}</small>${f.text?`<q>${esc(f.text.length>160?f.text.slice(0,157)+'…':f.text)}</q>`:''}${line?`<small style="display:block">${line}</small>`:''}</span></button>`; }).join('');
 }
 let CF = 'all', CDEC = '';
 const decOf = c => /^\d{4}$/.test(String(c||'').trim()) ? String(Math.floor(+c/10)*10) : '';
@@ -1376,7 +1376,7 @@ async function renderSignin(){
     const q=document.getElementById('clQ'), res=document.getElementById('clRes');
     q.addEventListener('input',()=>{ const t=norm(q.value); if(t.length<3){ res.innerHTML=''; return; }
       const hits=D.people.filter(p=>!p.extra && norm(p.name).includes(t)).slice(0,8);
-      res.innerHTML=hits.map(p=>{ const tk=LIVE.cards[p.id]&&LIVE.cards[p.id].user_id; return `<button class="btn" data-claim="${p.id}" style="display:flex;align-items:center;gap:10px;text-align:left">${pic(p)?`<img src="${esc(pic(p))}" alt="" style="width:34px;height:42px;object-fit:cover">`:''}<span>${esc(p.name)} <small class="note">${p.staff?'Faculty & Staff':'Class of '+esc(p.cls)}${tk?' · already claimed':''}</small></span></button>`; }).join('')||'<p class="note">No match. Try your last name only, or make your page below.</p>'; });
+      res.innerHTML=hits.map(p=>{ const tk=LIVE.cards[p.id]&&LIVE.cards[p.id].user_id; return `<button class="btn" data-claim="${p.id}" style="display:flex;align-items:center;gap:10px;text-align:left">${pic(p)?`<img src="${esc(pic(p))}" alt="" style="width:34px;height:42px;object-fit:cover">`:''}<span>${esc(p.name)} <small class="note">${p.staff?'Faculty & Staff':'Class of '+esc(p.cls)+(p.clsEst?' (est.)':'')}${tk?' · already claimed':''}</small></span></button>`; }).join('')||'<p class="note">No match. Try your last name only, or make your page below.</p>'; });
     res.addEventListener('click',e=>{ const bt=e.target.closest('[data-claim]'); if(bt) claimFromCard(bt.dataset.claim, document.getElementById('clMsg')); });
     document.getElementById('nbForm').addEventListener('submit',async ev=>{ ev.preventDefault(); const f=ev.target, m=f.querySelector('[data-msg]');
       const nm=f.name.value.trim().replace(/\s+/g,' '); if(nm.split(' ').length<2){ m.textContent='Please enter your first and last name.'; return; }
