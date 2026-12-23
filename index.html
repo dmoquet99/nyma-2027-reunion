@@ -1305,7 +1305,7 @@ async function loadLive(){
   try{
     fetch(SB_URL+'/rest/v1/rpc/messageable_cards',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:'{}'})
       .then(r=>r.ok?r.json():[]).then(a=>{ MSGABLE.clear(); (a||[]).forEach(x=>MSGABLE.add(typeof x==='string'?x:Object.values(x)[0])); if(dlg.open && dlg.dataset.id && byId[dlg.dataset.id] && !document.getElementById('f')) openCard(dlg.dataset.id); }).catch(()=>{});
-    const [cards,acc,svc]=await Promise.all([sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help,stay,stay_other,stay_nights').catch(()=>sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help')),sbRest('accomplishments?select=*&order=start_year.desc.nullslast,id.desc'),sbRest('service?select=*')]);
+    const [cards,acc,svc]=await Promise.all([sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help,stay,stay_other,stay_nights,updated_at').catch(()=>sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help')),sbRest('accomplishments?select=*&order=start_year.desc.nullslast,id.desc'),sbRest('service?select=*')]);
     LIVE.cards={}; cards.forEach(c=>LIVE.cards[c.card_id]=c);
     // pages made by people who aren't in the yearbooks
     D.people=D.people.filter(p=>!p.extra || (LIVE.cards[p.id]&&LIVE.cards[p.id].user_id)); Object.keys(byId).forEach(k=>{ if(byId[k].extra && !(LIVE.cards[k]&&LIVE.cards[k].user_id) && !(SBME&&SBME.card===k)) delete byId[k]; });
@@ -1318,6 +1318,11 @@ async function loadLive(){
     LIVE.svc={}; VETS.clear(); svc.forEach(v=>{ LIVE.svc[v.card_id]=v; if(v.branch) VETS.set(v.card_id,v.branch); });
     // once someone owns their card, their own edits are what shows
     cards.forEach(c=>{ if(c.user_id && byId[c.card_id]){ FOUND[c.card_id]=1; const o=NOW[c.card_id]||{}; NOW[c.card_id]={...o, City:pubCity(c.city)||o.City||'', Work:c.work||o.Work||'', Link:c.link||o.Link||'', msg:c.about||o.msg||''}; } });
+    // account sign-ups join the "Just claimed" list (form claims come from the sheet); newest first
+    { const F=(window.YB_FEED||[]).slice();
+      cards.forEach(c=>{ if(!c.user_id || !c.updated_at || !byId[c.card_id]) return; const n=Date.parse(c.updated_at)/86400000+25569; if(isNaN(n)) return;
+        const f=F.find(x=>x.id===c.card_id); if(f){ if(n>f.n) f.n=n; if(!f.text && c.about) f.text=c.about; } else F.push({id:c.card_id, text:c.about||'', n}); });
+      window.YB_FEED=F.sort((a,b)=>b.n-a.n); if(typeof renderFeed==='function') renderFeed(); }
     // Knight's Circle set from an account replaces the older form entry
     cards.forEach(c=>{ if(!c.user_id || c.circle==null || !byId[c.card_id]) return;
       if(c.circle) CIRCLE[c.card_id]={tier:(CIRCLE[c.card_id]||{}).tier||'', offers:c.circle_offers||'', help:c.circle_help||'', work:c.work||''}; else delete CIRCLE[c.card_id]; });
