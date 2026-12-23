@@ -83,13 +83,13 @@ footer{margin-top:30px;color:var(--muted);font-size:14px}
         <div class="q"><label for="adults">How many coming, counting you</label><input type="number" id="adults" name="adults" min="1" max="12" value="1"></div>
       </div>
     </fieldset>
-    <button class="go" type="submit">Count me in</button>
+    <button class="go" type="submit">Send my dates</button>
     <p class="err" id="sendErr"></p>
   </form>
 
   <div class="done" id="done" role="status">
-    <h2>Got it.</h2>
-    <p id="doneTxt">We'll email you the date and place.</p>
+    <h2>Thanks.</h2>
+    <p id="doneTxt">We'll pick the day most people can make and email you the date and place.</p>
   </div>
 
   <footer><a href="https://nyma2027.com/">nyma2027.com</a></footer>
@@ -120,7 +120,7 @@ f.addEventListener('submit',async ev=>{ ev.preventDefault();
   Object.entries(v).forEach(([k,x])=>{ if(x) body.append(FE[k],x); });
   const b=f.querySelector('button.go'); b.disabled=true; b.textContent='Sending…'; document.getElementById('sendErr').textContent='';
   try{ await fetch(FORM_URL,{method:'POST',mode:'no-cors',body}); }
-  catch(e){ b.disabled=false; b.textContent='Count me in'; document.getElementById('sendErr').textContent='That didn\'t go through. Check your connection and try again.'; return; }
+  catch(e){ b.disabled=false; b.textContent='Send my dates'; document.getElementById('sendErr').textContent='That didn\'t go through. Check your connection and try again.'; return; }
   if(dates.length===1&&dates[0]==='None of these') document.getElementById('doneTxt').textContent='Thanks. We\'ll let you know about the next one.';
   f.style.display='none'; const d=document.getElementById('done'); d.style.display='block'; d.scrollIntoView({behavior:'smooth',block:'start'});
 });
