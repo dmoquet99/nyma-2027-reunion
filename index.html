@@ -1386,7 +1386,10 @@ async function renderSignin(){
     res.addEventListener('click',e=>{ const bt=e.target.closest('[data-claim]'); if(bt) claimFromCard(bt.dataset.claim, document.getElementById('clMsg')); });
     document.getElementById('nbForm').addEventListener('submit',async ev=>{ ev.preventDefault(); const f=ev.target, m=f.querySelector('[data-msg]');
       const nm=f.name.value.trim().replace(/\s+/g,' '); if(nm.split(' ').length<2){ m.textContent='Please enter your first and last name.'; return; }
-      const dup=D.people.find(p=>!p.extra && norm(p.name)===norm(nm)); if(dup && !confirm(`There's already a yearbook card for ${dup.name}${dup.cls?' (Class of '+dup.cls+')':''}. If that's you, cancel and claim it above instead. Make a separate page anyway?`)) return;
+      const dups=nbMatches(nm,f.cls.value);
+      if(dups.length && f.dataset.warned!==nm){ f.dataset.warned=nm;
+        m.innerHTML=`<b>You may already be in the yearbooks.</b> If one of these is you, tap it to claim it. That card becomes your page, with your yearbook photo.<span style="display:grid;gap:6px;margin:8px 0">${dups.map(p=>`<button type="button" class="btn" data-claim="${p.id}" style="display:flex;align-items:center;gap:10px;text-align:left">${pic(p)?`<img src="${esc(pic(p))}" alt="" style="width:34px;height:42px;object-fit:cover">`:''}<span>${esc(p.name)} <small class="note">${p.staff?'Faculty & Staff':'Class of '+esc(p.cls)+(p.clsEst?' (est.)':'')}</small></span></button>`).join('')}</span>Not you? Press "Make my page" again.`;
+        m.querySelectorAll('[data-claim]').forEach(bt=>bt.addEventListener('click',()=>claimFromCard(bt.dataset.claim, m))); return; }
       m.textContent='Making your page…';
       const {data,error}=await SB.rpc('create_own_card',{p_name:nm,p_cls:f.cls.value});
       if(error){ m.textContent='Something went wrong: '+error.message; return; }
@@ -1520,6 +1523,11 @@ async function setPhoto(me,id,file){
   await clearPhotos(me,[path, photoPath(cur&&cur.photo_url)]);
   SB.functions.invoke('notify-message',{body:{kind:'review'}}).catch(()=>{});
 }
+// yearbook cards that look like the same person: same last name, and same first name or same class
+function nbMatches(nm,cls){ const w=norm(nm).split(' ').filter(Boolean), last=w[w.length-1], first=w[0];
+  return D.people.filter(p=>{ if(p.extra) return false; const v=norm(p.name).split(' ').filter(Boolean); if(!v.length) return false;
+    const vl=v[v.length-1], sameLast=vl===last||(w.length>2&&w.slice(1).includes(vl)), sameFirst=v[0]===first;
+    return sameLast && (sameFirst || (cls && p.cls===cls)) && !(LIVE.cards[p.id]&&LIVE.cards[p.id].user_id); }).slice(0,6); }
 // ---- claim a yearbook card while signed in ----
 async function claimFromCard(cid, msgEl){
   const q=byId[cid]; if(!q || !SBME) return;
@@ -1588,7 +1596,7 @@ async function loadAdmin(me){
   const row=(inner,card,what)=>`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #2a3756;border-radius:4px;padding:8px">${inner}<span style="margin-left:auto;display:flex;gap:6px"><button class="btn pri" type="button" data-ad="${esc(card)}|${what}|1">Approve</button><button class="btn" type="button" data-ad="${esc(card)}|${what}|0">Reject</button></span></div>`;
   const P=q.pages||[], F=q.photos||[], V=q.reviews||[];
   box.innerHTML=`<p class="note" style="margin:0 0 8px">New pages from people not in the yearbooks, and new photos, stay hidden until you approve them. You get an email when something is waiting.</p>
-    <h4 style="margin:6px 0">New pages · ${P.length}</h4>${P.length?`<div style="display:grid;gap:6px">${P.map(x=>row(`${img(x.photo,1)}<span><b>${esc(x.name||'')}</b>${x.cls?' · Class of '+esc(x.cls):''}<small class="note" style="display:block">${esc(x.email||'')} · ${d(x.created_at)}</small><small class="note" style="display:block">Not in the yearbooks. Rejecting deletes the page.</small></span>`,x.card_id,'page')).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
+    <h4 style="margin:6px 0">New pages · ${P.length}</h4>${P.length?`<div style="display:grid;gap:6px">${P.map(x=>row(`${img(x.photo,1)}<span><b>${esc(x.name||'')}</b>${x.cls?' · Class of '+esc(x.cls):''}<small class="note" style="display:block">${esc(x.email||'')} · ${d(x.created_at)}</small><small class="note" style="display:block">Not in the yearbooks. Rejecting deletes the page.</small>${(()=>{const h=nbMatches(x.name||'',x.cls||'');return h.length?`<small style="display:block;color:#b45309"><b>Possible yearbook card:</b> ${h.map(p=>`<a href="#${esc(p.id)}">${esc(p.name)} (${p.staff?'staff':esc(p.cls)})</a>`).join(', ')}</small>`:''})()}</span>`,x.card_id,'page')).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
     <h4 style="margin:14px 0 6px">New photos · ${F.length}</h4>${F.length?`<div style="display:grid;gap:6px">${F.map(x=>{ const q2=byId[x.card_id]; return row(`${x.current?img(x.current):''}${img(x.photo,1)}<span><b>${esc((q2&&q2.name)||x.name||x.card_id)}</b>${q2&&!q2.extra?`<small class="note" style="display:block">Yearbook card</small>`:''}<small class="note" style="display:block">${esc(x.email||'')}</small>${x.current?'<small class="note" style="display:block">Left: current · right: new</small>':''}</span>`,x.card_id,'photo'); }).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
     ${V.length?`<h4 style="margin:14px 0 6px">Claim disputes and account deletions · ${V.length}</h4><div style="display:grid;gap:4px">${V.map(r=>`<div class="note" style="font-size:14px">${esc(d(r.created_at))} · <b>${esc(r.reason||'')}</b> · ${byId[r.card_id]?`<a href="#${esc(r.card_id)}">${esc(byId[r.card_id].name)}</a>`:esc(r.card_id||'')} · ${esc(r.email||'')}</div>`).join('')}</div>`:''}`;
   box.onclick=async e=>{ const bt=e.target.closest('[data-ad]'); if(!bt) return; const [card,what,ok]=bt.dataset.ad.split('|');
