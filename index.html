@@ -420,7 +420,7 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
 
   <section id="v-admin" hidden><div class="adm">
     <div class="admhead"><h2>Organizer console</h2><span class="note" id="admUpd"></span><button class="btn" type="button" id="admRefresh">Refresh</button></div>
-    <div class="admtabs"><button class="chip" type="button" data-admtab="overview">Overview</button><button class="chip" type="button" data-admtab="approvals">Approvals</button><button class="chip" type="button" data-admtab="members">Members</button><button class="chip" type="button" data-admtab="rsvps">RSVPs</button><button class="chip" type="button" data-admtab="mail">Email RSVPs</button><button class="chip" type="button" data-admtab="traffic">Traffic</button><button class="chip" type="button" data-admtab="export">Export</button></div>
+    <div class="admtabs"><button class="chip" type="button" data-admtab="overview">Overview</button><button class="chip" type="button" data-admtab="approvals">Approvals</button><button class="chip" type="button" data-admtab="members">Members</button><button class="chip" type="button" data-admtab="rsvps">RSVPs</button><button class="chip" type="button" data-admtab="mail">Email RSVPs</button><button class="chip" type="button" data-admtab="survey">CT lunch survey</button><button class="chip" type="button" data-admtab="traffic">Traffic</button><button class="chip" type="button" data-admtab="export">Export</button></div>
     <div id="admBody"><p class="note">Loading…</p></div></div></section>
   <section id="v-signin" hidden>
     <div style="max-width:560px;margin:30px auto;background:var(--navy-2);border:1px solid #2a3756;border-radius:6px;padding:26px 28px">
@@ -1612,7 +1612,7 @@ async function loadAdmin(me){
     await loadLive(); if(!document.getElementById('v-admin').hidden) renderAdmin(true); else loadAdmin(me); };
 }
 // ===================== Organizer console (#admin) =====================
-const AUTO_T=new Set(['rsvp','claim','lead','tag','untag','unsub']);
+const AUTO_T=new Set(['rsvp','claim','lead','tag','untag','unsub','ct-popup']);
 let ADM={tab:'overview', S:null, M:[], Q:{pages:[],photos:[],reviews:[]}, dis:new Set(), errSb:'', errSh:'', at:null, seq:0, loaded:false, busy:false, sheetWait:false};
 const anorm=s=>String(s||'').toLowerCase().replace(/-/g,' ').replace(/[^a-z ]/g,'').trim();
 // Google Sheet access for the organizer: the script checks this session with the site's database (is_admin); no shared key.
@@ -1657,7 +1657,7 @@ function admPaint(me){
   const upd=document.getElementById('admUpd');
   upd.textContent=ADM.sheetWait?'Loading form responses from the Google Sheet…':ADM.at?'Updated '+ADM.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
   document.querySelectorAll('[data-admtab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.admtab===ADM.tab));
-  const T={overview:admOverview,approvals:admApprovals,members:admMembers,rsvps:admRsvps,traffic:admTraffic,export:admExport,mail:admMail}[ADM.tab]||admOverview;
+  const T={overview:admOverview,approvals:admApprovals,members:admMembers,rsvps:admRsvps,survey:admSurvey,traffic:admTraffic,export:admExport,mail:admMail}[ADM.tab]||admOverview;
   const err=[ADM.errSb,ADM.errSh].filter(Boolean).join(' · ');
   box.innerHTML=(err?`<p class="note" style="color:#e8a090">Couldn't load part of the data. ${esc(err)}</p>`:'')+(ADM.sheetWait&&!ADM.S?'<p class="note">Form claims and RSVPs are still loading from the Google Sheet; they\'ll appear here in a moment.</p>':'')+T();
   if(ADM.tab==='approvals') loadAdmin(me);
@@ -1738,6 +1738,25 @@ function admMembers(){
   return `<p class="note">${R.length} registered: ${na} with accounts, ${R.length-na} through the forms (not signed in yet). Emails are private to you.${ADM.S?'':' Form registrants\' phone numbers and some emails come from the Google Sheet, which isn\'t connected yet.'}</p><div class="admtbl"><table><thead><tr><th>Name</th><th>Class</th><th>How</th><th>Email</th><th>Joined</th><th>Last in</th><th>RSVP</th><th>City</th><th>Vet</th><th>Circle</th><th>Msgs sent</th></tr></thead><tbody>
     ${R.map(m=>`<tr><td><a href="#${esc(m.card_id)}">${esc(m.nm)}</a>${m.extra?` <small class="note">${m.approved?'not in yearbooks':'awaiting approval'}</small>`:''}</td><td>${esc(m.cl)}</td><td>${m.how}</td><td>${esc(m.email||'')}</td><td>${d(m.joined)}</td><td>${d(m.last_sign_in)}</td><td>${esc(m.rsvpX)}${m.guests?' +'+m.guests:''}</td><td>${esc(m.cityX)}</td><td>${br(m.branch)}</td><td>${m.circle?'✓':''}</td><td>${m.sent||''}</td></tr>`).join('')}</tbody></table></div>`;
 }
+// CT pop-up lunch survey (nyma2027.com/ct): one row per person (latest answer wins), tallied by date
+function admSurvey(){
+  if(!ADM.S) return '<p class="note">Loading survey answers from the Google Sheet…</p>';
+  const field=(det,k)=>{ const m=String(det||'').match(new RegExp(k+':\\s*([^\\n]*)')); return m?m[1].trim():''; };
+  const by=new Map();
+  for(const r of ADM.sum.recent.slice().reverse()){ if(r.type!=='ct-popup') continue; const key=String(r.email||'').toLowerCase()||anorm(r.name);
+    by.set(key,{...r,dates:field(r.det,'Dates').split(/,\s*/).filter(Boolean),count:Math.max(1,parseInt(field(r.det,'Count'))||1),p:matchPerson(String(r.name||''),String(r.cls||''))}); }
+  const A=[...by.values()].sort((a,b)=>new Date(b.ts)-new Date(a.ts));
+  const D3=[['Sun 12/27 lunch','Sun, Dec 27'],['Sat 1/2 lunch','Sat, Jan 2'],['Sun 1/3 lunch','Sun, Jan 3']];
+  const tally=D3.map(([k,l])=>{ const w=A.filter(a=>a.dates.includes(k)); return {k,l,n:w.length,ppl:w.reduce((s,a)=>s+a.count,0),em:w.map(a=>a.email).filter(Boolean)}; });
+  const top=Math.max(0,...tally.map(t=>t.ppl)), none=A.filter(a=>a.dates.length===1&&a.dates[0]==='None of these');
+  const when=t=>{ const d=new Date(t); return isNaN(d)?'':d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); };
+  return `<p class="note" style="margin-top:0">Answers from <a href="ct.html" target="_blank">nyma2027.com/ct</a>. ${A.length} ${A.length===1?'person has':'people have'} answered. If someone answers twice, their latest answer counts.</p>
+    <div class="admstats">${tally.map(t=>`<div class="admstat"${t.ppl&&t.ppl===top?' style="border-color:var(--brass)"':''}><b>${t.ppl}</b><span>${esc(t.l)} · ${t.n} ${t.n===1?'answer':'answers'}</span></div>`).join('')}<div class="admstat"><b>${none.length}</b><span>can't make any</span></div></div>
+    <p class="note">Big number = people who can come that day, counting who they're bringing.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px">${tally.map(t=>`<button class="btn" type="button" data-svcopy="${esc(t.em.join(', '))}" ${t.em.length?'':'disabled'}>Copy emails · ${esc(t.l)} (${t.em.length})</button>`).join('')}<button class="btn" type="button" data-svcopy="${esc(A.map(a=>a.email).filter(Boolean).join(', '))}" ${A.length?'':'disabled'}>Copy all emails (${A.filter(a=>a.email).length})</button></div>
+    <div class="admlist">${A.map(a=>`<div><small class="note">${esc(when(a.ts))}</small> <b>${a.p?`<a href="#${esc(a.p.id)}">${esc(a.name)}</a>`:esc(a.name||'')}</b> · ${esc(a.cls)} · ${a.count} ${a.count===1?'person':'people'} · ${esc(a.dates.map(d=>(D3.find(x=>x[0]===d)||[0,"Can't make these"])[1]).join(', '))}${a.email?` · <span class="note">${esc(a.email)}</span>`:''}</div>`).join('')||'<p class="note">No answers yet.</p>'}</div>`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-svcopy]'); if(!b) return; navigator.clipboard.writeText(b.dataset.svcopy).then(()=>toast('Emails copied'),()=>prompt('Copy these emails:',b.dataset.svcopy)); });
 function admRsvps(){
   const R=ADM.sum.rsvps;
   return `<p class="note">Everyone who answered, from the forms and from accounts, newest first. Contact details are private to you.</p><div class="admtbl"><table><thead><tr><th>When</th><th>Coming</th><th>Name</th><th>Class</th><th>Guests</th><th>Staying</th><th>Email</th><th>Phone</th><th>City</th><th>From</th></tr></thead><tbody>
