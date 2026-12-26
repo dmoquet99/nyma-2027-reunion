@@ -450,7 +450,7 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
 <dialog id="dlg" aria-labelledby="pName"><div style="position:relative"><button class="x" id="dlgX" aria-label="Close">×</button><div class="card" id="card"></div></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="data.js?v=78cb9923"></script>
+<script src="data.js?v=d0e12454"></script>
 <script src="notes.js?v=d1dcfffb"></script>
 <script src="attendees.js?v=d1dcfffb"></script>
 <script>
@@ -711,11 +711,17 @@ function openForm(id, kind){
     });
   }
 }
+function srcHtml(src){
+  const mm = String(src).match(/^(.*?)(?:[:,]?\s*(?:via\s+)?)(https?:\/\/\S+)$/);
+  if (!mm) return esc(src);
+  const label = mm[1].trim() || 'Source';
+  return `<a href="${esc(mm[2])}" target="_blank" rel="noopener">${esc(label)}</a>`;
+}
 function meritHtml(p){
   const m = p.merit || [];
   const intro = `<p style="margin:0 0 8px">${p.staff ? 'On the NYMA staff in' : 'In'} the ${(p.yrs||[]).map(y=>y.y).join(' and ')} Shrapnel. ${p.staff?'':'Part of NYMA history: everyone in this book has almost certainly passed on.'}</p>`;
   if (!m.length) return intro;
-  return intro + `<ul class="merit">${m.map(x=>`<li>${esc(x.t)}${x.src?` <small class="note">${/^https?:/.test(x.src)?`<a href="${esc(x.src)}" target="_blank" rel="noopener">Source</a>`:esc(x.src)}</small>`:''}</li>`).join('')}</ul>`;
+  return intro + `<ul class="merit">${m.map(x=>`<li>${esc(x.t)}${x.src?` <small class="note">${srcHtml(x.src)}</small>`:''}</li>`).join('')}</ul>`;
 }
 function bioHtml(p){
   const parts = [];
