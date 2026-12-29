@@ -303,6 +303,16 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
 #hconfList{display:grid;gap:8px;margin-top:8px}
 .star{color:var(--brass)}
 .merit{margin:0;padding-left:18px;display:grid;gap:6px}.merit li::marker{color:var(--brass)}
+.ribbon{display:block;text-align:center;background:var(--brass);color:#0b1222;padding:7px 12px;font-size:14px;text-decoration:none}.ribbon u{font-weight:700}body[data-v=brunch] .ribbon,body[data-v=admin] .ribbon{display:none}
+.brunch{max-width:900px;margin:0 auto;padding:18px 4px 40px}
+.brunch .bk{color:var(--brass);letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:700;margin:10px 0 0}
+.bwhen{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.bwhen>div{background:var(--navy-2);border:1px solid #2a3756;border-left:3px solid var(--brass);border-radius:6px;padding:12px 14px}
+.bwhen b{display:block;font-size:20px}.bwhen span{color:#c9cfdb;font-size:14px}
+.bform,.bdone{background:var(--navy-2);border:1px solid #2a3756;border-radius:6px;padding:16px 18px;margin:16px 0 26px;display:grid;gap:10px}
+.bform h3,.bdone h3{margin:0}.bform label{display:grid;gap:4px}.bform .chk{display:flex;gap:8px;align-items:center}
+.berr{color:#ff8a80;margin:0;min-height:1em}.bh{margin:6px 0 10px}
+@media(max-width:640px){.bwhen{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -320,6 +330,7 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
   <a id="admLink" class="acct" href="#admin" hidden>Console</a>
   <a id="acct" class="acct" href="#signin">Sign in / Register</a>
 </header>
+<a class="ribbon" id="bribbon" href="#brunch"><b>NYMA alumni brunch</b> &middot; Sunday, Jan. 3 at noon &middot; The Spread, South Norwalk &middot; <u>RSVP</u></a>
 <div id="siBar" class="sibar" hidden><span id="siBarTxt"><b>In the yearbook?</b> Sign in or register to claim your card, update where you are now, and add your accomplishments and service.</span> <span id="siBarBtns"><a class="btn pri" href="#signin">Sign in / Register</a></span> <button class="sibx" type="button" aria-label="Dismiss">×</button></div>
 
 <section class="splash" id="splash" aria-labelledby="splashH">
@@ -400,6 +411,31 @@ footer.site{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid #26
     <div class="cfilt" id="comingClass" role="group" aria-label="Classes with the most RSVPs"></div>
     <div class="cfilt" id="comingDec" role="group" aria-label="Filter by decade"></div>
     <div class="coming" id="comingList"></div>
+  </section>
+
+  <section id="v-brunch" hidden>
+    <div class="brunch">
+      <p class="bk">NYMA alumni brunch &middot; Fairfield County</p>
+      <h1 class="sub" style="margin:4px 0 6px">Brunch in South Norwalk</h1>
+      <div class="bwhen">
+        <div><b>Sunday, January 3, 2027</b><span>12:00 noon</span></div>
+        <div><b>The Spread</b><span>127 Washington St, South Norwalk, CT 06854 &middot; <a href="https://www.google.com/maps/search/?api=1&query=The+Spread+127+Washington+St+Norwalk+CT" target="_blank" rel="noopener">Map</a></span></div>
+      </div>
+      <p class="note">A short-notice get-together for NYMA alumni in Connecticut and New York, all classes, and bring your family. The restaurant is near the South Norwalk Metro-North station.</p>
+      <form id="bform" class="bform" novalidate>
+        <h3>RSVP</h3>
+        <label>First and last name <input class="fin" name="name" autocomplete="name" required></label>
+        <div class="g2"><label>Class <select class="fin" name="cls" required></select></label>
+        <label>How many in your party, counting you? <select class="fin" name="n"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div>
+        <label>Email <input class="fin" name="email" type="email" autocomplete="email" required> <small class="note">Only the organizer sees this, in case plans change.</small></label>
+        <label class="chk"><input type="checkbox" name="pub" checked> Show my name on the list below</label>
+        <p class="berr" id="berr" role="alert"></p>
+        <button class="btn pri big" type="submit">I'm coming</button>
+      </form>
+      <div class="bdone" id="bdone" hidden><h3>You're on the list.</h3><p>See you Sunday, January 3 at noon at The Spread. If your plans change, email <a href="mailto:nyma.reunion2027@gmail.com">nyma.reunion2027@gmail.com</a>.</p></div>
+      <h2 class="bh" id="bcount">Who's coming</h2>
+      <div class="coming" id="blist"></div>
+    </div>
   </section>
 
   <section id="v-faculty" hidden>
@@ -926,6 +962,7 @@ async function loadApproved(){
   let rows;
   try { const r = await fetch(APPROVED_CSV + (APPROVED_CSV.includes('?')?'&':'?') + 't=' + Date.now()); rows = parseCSV(await r.text()).slice(1); }
   catch(e){ return; }
+  BRUNCH.length = 0;
   const notes = window.YB_NOTES = window.YB_NOTES || {}, att = window.YB_ATTENDEES = window.YB_ATTENDEES || [], removed = {}, FEED = [];
   Object.keys(CIRCLE).forEach(k => delete CIRCLE[k]); CIRCLE_X.length = 0;
   for (const [ts,type,id,name,cls,msg,det,pub] of rows){
@@ -943,6 +980,8 @@ async function loadApproved(){
       if ((d.Circle||'').toLowerCase()==='yes') CIRCLE[id] = {offers:d.Offers||'', help:d.Help||'', tier:(d.Tier||'').toLowerCase(), work:NOW[id].Work||''};
       if (d.Coming) att.push({id, name:byId[id].name, cls:byId[id].cls, note:d.Coming.toLowerCase()==='maybe'?'maybe':d.Coming.toLowerCase()==='no'?'no':'', stay:stayKey(d.Staying), stayOther:d.Hotel||''}); }
     else if (t==='lead' && byId[id]) FOUND[id] = FOUND[id] || 'lead';
+    else if (t==='rsvp' && name && /^Brunch:/m.test(det||'')) { const d = kv(det), p = (id && byId[id]) || matchPerson(name, cls);
+      BRUNCH.push({id:p&&p.id, name, cls, n:Math.max(1,parseInt(d.Count)||1), pub:(pub||'').toLowerCase()==='yes'}); }
     else if (t==='rsvp' && name) { const d = kv(det), p = matchPerson(name, cls), note = (d.Coming||'').toLowerCase()==='maybe'?'maybe':'';
       if ((d.Circle||'').toLowerCase()==='yes' && (pub||'').toLowerCase()==='yes') { if (p) { FOUND[p.id] = 1; CIRCLE[p.id] = {offers:d.Offers||'', help:d.Help||'', tier:(d.Tier||'').toLowerCase(), work:(NOW[p.id]||{}).Work||''}; } else CIRCLE_X.push({name, cls, offers:d.Offers||'', help:d.Help||'', tier:(d.Tier||'').toLowerCase()}); }
       if (!d.Coming) continue;
@@ -959,6 +998,7 @@ async function loadApproved(){
   window.YB_FEED = FEED.filter(f => byId[f.id]).sort((a,b) => b.n - a.n);
   stats(); renderWall(); renderFind(); renderFeed(); loadLive();
   if (!document.getElementById('v-coming').hidden) renderComing();
+  if (!document.getElementById('v-brunch').hidden) renderBrunch();
   if (!document.getElementById('v-circle').hidden) renderCircle();
   if (!document.getElementById('v-globe').hidden) renderGlobe();
   if (dlg.open && dlg.dataset.id && byId[dlg.dataset.id] && !document.getElementById('f')) openCard(dlg.dataset.id);
@@ -1023,6 +1063,38 @@ function weekendHtml(A){
 let CCLS='';
 function initials(n){ const w=String(n||'').replace(/\(.*?\)/g,'').trim().split(/\s+/).filter(x=>/^[A-Za-z]/.test(x)&&!/^(jr|sr|ii|iii|iv)\.?$/i.test(x)); return w.length ? (w[0][0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase() : '?'; }
 function classBoard(A){ const m={}; (A||[]).forEach(a=>{ const c=String(a.cls||'').trim(); if(/^(19|20)\d\d$/.test(c)) m[c]=(m[c]||0)+1; }); return Object.entries(m).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])); }
+// ---- CT alumni brunch, Sun Jan 3 2027. RSVPs go to the Google Form as type "rsvp" with "Brunch:" in Details (no "Coming:" field, so the main reunion count ignores them).
+const BRUNCH = [], BRUNCH_MINE = [];
+function brunchList(){ const seen=new Map(); [...BRUNCH,...BRUNCH_MINE].forEach(a=>{ const k=a.id||('n:'+norm(a.name)+a.cls); seen.set(k,a); }); return [...seen.values()]; }
+function renderBrunch(){
+  const f=document.getElementById('bform');
+  if (f && !f.dataset.init){ f.dataset.init=1; const y=[]; for(let i=2026;i>=1940;i--) y.push(i);
+    f.cls.innerHTML='<option value="">Choose</option>'+y.map(v=>`<option>${v}</option>`).join('')+'<option value="Staff">Faculty or staff</option><option value="Guest">Guest of an alum</option>'; }
+  const A=brunchList(), pubA=A.filter(a=>a.pub), hidden=A.filter(a=>!a.pub), total=A.reduce((s,a)=>s+a.n,0);
+  document.getElementById('bcount').textContent = A.length ? `Who's coming · ${total} ${total===1?'person':'people'} so far` : "Who's coming";
+  const el=document.getElementById('blist');
+  if (!A.length){ el.innerHTML='<p class="note">No RSVPs yet. Be the first.</p>'; return; }
+  const sorted=[...pubA].sort((a,b)=>(a.cls||'').localeCompare(b.cls||'')||surname(a.name).localeCompare(surname(b.name)));
+  el.innerHTML = sorted.map(a=>{ const p=a.id&&byId[a.id];
+    const img = p && p.portrait ? `<img src="${pic(p)}" alt="">` : `<span class="ph0 ini" aria-hidden="true">${esc(initials(a.name))}</span>`;
+    const yr = (p&&p.staff)||/staff|faculty/i.test(a.cls||'') ? 'Faculty &amp; Staff' : /guest/i.test(a.cls||'') ? 'Guest' : (p&&p.cls||a.cls) ? 'Class of '+esc(p&&p.cls||a.cls) : '';
+    const sub=[yr, a.n>1?`+${a.n-1} guest${a.n>2?'s':''}`:''].filter(Boolean).join(' · ');
+    return p ? `<button class="att tile-lite" data-id="${p.id}">${img}<span>${esc(p.name)}<small>${sub}</small></span></button>`
+             : `<div class="att">${img}<span>${esc(a.name)}<small>${sub}</small></span></div>`; }).join('')
+    + (hidden.length ? `<p class="note" style="grid-column:1/-1">Plus ${hidden.length} ${hidden.length===1?'other':'others'} who asked not to be listed.</p>` : '');
+}
+document.addEventListener('submit', async e=>{ if (e.target.id!=='bform') return; e.preventDefault();
+  const f=e.target, err=document.getElementById('berr'); err.textContent='';
+  const name=f.name.value.trim().replace(/\s+/g,' '), cls=f.cls.value, email=f.email.value.trim(), n=parseInt(f.n.value)||1, pub=f.pub.checked;
+  if (name.split(' ').length<2) { err.textContent='First and last name, please.'; f.name.focus(); return; }
+  if (!cls) { err.textContent='Pick your class.'; f.cls.focus(); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent='Check your email address.'; f.email.focus(); return; }
+  const p=matchPerson(name, cls), b=f.querySelector('button[type=submit]'); b.disabled=true; b.textContent='Sending…';
+  try { await submitEntry({type:'rsvp', id:p?p.id:'', name, cls, det:`Brunch: Sun Jan 3 2027, The Spread, South Norwalk\nCount: ${n}`, email, pub:pub?'yes':'no'}); }
+  catch(x){ b.disabled=false; b.textContent="I'm coming"; err.textContent="That didn't go through. Check your connection and try again."; return; }
+  BRUNCH_MINE.push({id:p&&p.id, name:p?p.name:name, cls, n, pub});
+  f.hidden=true; document.getElementById('bdone').hidden=false; renderBrunch();
+});
 function renderComing(){
   const A = window.YB_ATTENDEES || [];
   const el = document.getElementById('comingList');
@@ -1142,8 +1214,8 @@ function renderFaculty(){
 }
 function show(v){
   document.body.dataset.v = v;
-  ['wall','book','coming','faculty','circle','globe','signin','admin'].forEach(x => document.getElementById('v-'+x).hidden = x!==v);
-  document.getElementById('hero').hidden = v==='book' || v==='coming' || v==='circle' || v==='globe' || v==='signin' || v==='admin';
+  ['wall','book','coming','faculty','circle','globe','signin','admin','brunch'].forEach(x => document.getElementById('v-'+x).hidden = x!==v);
+  document.getElementById('hero').hidden = v==='book' || v==='brunch' || v==='coming' || v==='circle' || v==='globe' || v==='signin' || v==='admin';
   document.getElementById('who').hidden = !(v==='wall' || v==='faculty');
   document.querySelectorAll('[data-who]').forEach(a => a.setAttribute('aria-selected', a.dataset.who===v));
   document.getElementById('splash').hidden = v!=='wall';
@@ -1153,6 +1225,7 @@ function show(v){
   if (v==='globe') renderGlobe();
   if (v==='signin') renderSignin();
   if (v==='admin') renderAdmin();
+  if (v==='brunch') renderBrunch();
   document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v===v) || a.dataset.v===v && a.setAttribute('aria-current','page'));
   document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v===v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   if (v==='book') renderSpread();
@@ -1775,7 +1848,12 @@ function admSurvey(){
   const tally=D3.map(([k,l])=>{ const w=A.filter(a=>a.dates.includes(k)); return {k,l,n:w.length,ppl:w.reduce((s,a)=>s+a.count,0),em:w.map(a=>a.email).filter(Boolean)}; });
   const top=Math.max(0,...tally.map(t=>t.ppl)), none=A.filter(a=>a.dates.length===1&&a.dates[0]==='None of these');
   const when=t=>{ const d=new Date(t); return isNaN(d)?'':d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); };
-  return `<p class="note" style="margin-top:0">Answers from <a href="ct.html" target="_blank">nyma2027.com/ct</a>. ${A.length} ${A.length===1?'person has':'people have'} answered. If someone answers twice, their latest answer counts.</p>
+  const BR=new Map(); for(const r of ADM.sum.recent.slice().reverse()){ if(r.type!=='rsvp'||!/^Brunch:/m.test(String(r.det||''))) continue; BR.set(String(r.email||'').toLowerCase()||anorm(r.name),{...r,count:Math.max(1,parseInt(field(r.det,'Count'))||1),p:matchPerson(String(r.name||''),String(r.cls||''))}); }
+  const B=[...BR.values()].sort((a,b)=>new Date(b.ts)-new Date(a.ts)), bt=B.reduce((s,a)=>s+a.count,0), bem=B.map(a=>a.email).filter(Boolean);
+  const bhtml=`<h3 style="margin:0 0 6px">Brunch RSVPs, Sun Jan 3 at The Spread</h3><div class="admstats"><div class="admstat" style="border-color:var(--brass)"><b>${bt}</b><span>people · ${B.length} ${B.length===1?'RSVP':'RSVPs'}</span></div></div>
+    <div style="margin:6px 0"><button class="btn" type="button" data-svcopy="${esc(bem.join(', '))}" ${bem.length?'':'disabled'}>Copy brunch emails (${bem.length})</button> <a class="btn" href="#brunch">Open the brunch page</a></div>
+    <div class="admlist">${B.map(a=>`<div><small class="note">${esc(when(a.ts))}</small> <b>${a.p?`<a href="#${esc(a.p.id)}">${esc(a.name)}</a>`:esc(a.name||'')}</b> · ${esc(a.cls)} · ${a.count} ${a.count===1?'person':'people'} · ${esc(a.email||'')}${String(a.pub||'').toLowerCase()==='no'?' · not listed publicly':''}</div>`).join('')||'<p class="note">No brunch RSVPs yet.</p>'}</div><hr style="border-color:#2a3756;margin:18px 0">`;
+  return bhtml+`<p class="note" style="margin-top:0">Answers from <a href="ct.html" target="_blank">nyma2027.com/ct</a>. ${A.length} ${A.length===1?'person has':'people have'} answered. If someone answers twice, their latest answer counts.</p>
     <div class="admstats">${tally.map(t=>`<div class="admstat"${t.ppl&&t.ppl===top?' style="border-color:var(--brass)"':''}><b>${t.ppl}</b><span>${esc(t.l)} · ${t.n} ${t.n===1?'answer':'answers'}</span></div>`).join('')}<div class="admstat"><b>${none.length}</b><span>can't make any</span></div></div>
     <p class="note">Big number = people who can come that day, counting who they're bringing.</p>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px">${tally.map(t=>`<button class="btn" type="button" data-svcopy="${esc(t.em.join(', '))}" ${t.em.length?'':'disabled'}>Copy emails · ${esc(t.l)} (${t.em.length})</button>`).join('')}<button class="btn" type="button" data-svcopy="${esc(A.map(a=>a.email).filter(Boolean).join(', '))}" ${A.length?'':'disabled'}>Copy all emails (${A.filter(a=>a.email).length})</button></div>
@@ -1946,7 +2024,7 @@ function route(){
   const h = decodeURIComponent(location.hash.slice(1));
   if (byId[h]) { show('wall'); openCard(h); return; }
   if (dlg.open) dlg.close();
-  show(['wall','book','coming','faculty','circle','globe','signin','admin'].includes(h) ? h : 'wall');
+  show(['wall','book','coming','faculty','circle','globe','signin','admin','brunch'].includes(h) ? h : 'wall');
 }
 window.addEventListener('hashchange', route);
 function turnPage(d){
