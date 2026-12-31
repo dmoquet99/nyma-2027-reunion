@@ -37,7 +37,7 @@ jobs:
                   if i - j + 1 > lim and a[i] > latest - 2: floods.append((t, i - j + 1)); break
           old = 0
           if os.path.exists('feed-snapshot.csv'):
-              old = sum(1 for _ in open('feed-snapshot.csv', encoding='utf-8')) - 1
+              old = len(list(csv.reader(open('feed-snapshot.csv', encoding='utf-8')))) - 1
           save = (not floods) and len(rows) >= max(50, int(old * 0.9))
           with open(os.environ['GITHUB_OUTPUT'], 'a') as o:
               o.write(f"flood={'; '.join(f'{t}: {c} in one hour' for t, c in floods)}\n")
