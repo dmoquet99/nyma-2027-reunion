@@ -969,12 +969,54 @@ function parseCSV(t){
   if (f || row.length){ row.push(f); rows.push(row); }
   return rows;
 }
+// ---- Feed guard. Anyone can post to the public form, so the page decides what it will display:
+// 1) a flood (too many entries of one kind inside any hour) is hidden, 2) entries with slurs, links in names,
+// or junk names are hidden, 3) freeze.json can hide everything after a moment, 4) if the live feed is missing
+// or suddenly much smaller, the daily snapshot (feed-snapshot.csv, saved by the feed-guard GitHub Action) is used.
+const FEED_LIMIT = {tag:150, untag:12, rsvp:15, claim:15, lead:15, kin:10, note:40, memorial:20, '*':200}; // per hour; real peaks so far: tags 56, notes 20, others 5
+const BAD_WORDS = /\b(n+[i1!]+gg+(a|er|uh)s?|f+[a@]+gg?(ot)?s?|k[i1]ke?s?|sp[i1]cs?|ch[i1]nks?|wetbacks?|tr[a@]nn(y|ies)|r[e3]t[a@]rds?|c[u\*]nts?|wh[o0]res?|sl[u\*]ts?|f+[u\*]+c?k+(ing|er|ed|s)?|sh[i1]t(ty|s)?|b[i1]tch(es)?|c[o0]cks?|p[e3]n[i1]s|v[a@]g[i1]na|n[a@]z[i1]s?|h[e3][i1]l h[i1]tl[e3]r|kys|kill yourself)\b/i;
+const LINKY = /(https?:\/\/|www\.|\.(com|net|org|ru|io|xyz|info)\b|@\w+\.\w)/i;
+function feedRowOk(t, name, det){
+  const nm = String(name||'').trim();
+  if (nm){
+    if (nm.length > 60 || LINKY.test(nm) || /\d{3,}/.test(nm) || /[<>{}\[\]\\|=]/.test(nm) || /[bcdfghjklmnpqrstvwxz]{6,}/i.test(nm)) return false;
+    if (/^(rsvp|claim|kin)$/.test(t) && !/[a-z]{2,}/i.test(nm)) return false;
+  }
+  const txt = nm + ' ' + String(det||'');
+  if (BAD_WORDS.test(txt)) return false;
+  const city = (String(det||'').match(/^City:\s*(.*)$/m)||[])[1]||'';
+  if (city && (LINKY.test(city) || city.length > 80)) return false;
+  return true;
+}
+let FEED_GUARD = {hidden:0, flood:0, frozen:false, snapshot:false};
+async function guardFeed(rows){
+  let snap = null, freeze = null;
+  try { const [a,b] = await Promise.all([fetch('feed-snapshot.csv?t='+Date.now()), fetch('freeze.json?t='+Date.now())]);
+        if (a.ok) snap = parseCSV(await a.text()).slice(1); if (b.ok) freeze = await b.json(); } catch(e){}
+  if (!rows || (snap && snap.length > 50 && rows.length < snap.length * 0.6)) { if (!snap) return rows; rows = snap; FEED_GUARD.snapshot = true; }
+  const ser = r => parseFloat(r[0]); const H = 1/24, bad = new Set();
+  // flood check per type, and across all types, over every one-hour window
+  const groups = {'*': []}; rows.forEach((r,i) => { const n = ser(r); if (isNaN(n)) return; const t = (r[1]||'').trim().toLowerCase(); (groups[t] = groups[t] || []).push([n,i]); groups['*'].push([n,i]); });
+  for (const [t, arr] of Object.entries(groups)){ const lim = FEED_LIMIT[t] || 40; arr.sort((a,b)=>a[0]-b[0]);
+    for (let i=0, j=0; i<arr.length; i++){ while (arr[i][0]-arr[j][0] > H) j++; if (i-j+1 > lim) for (let k=j; k<=i; k++) bad.add(arr[k][1]); } }
+  FEED_GUARD.flood = bad.size;
+  let cut = Infinity;
+  if (freeze && freeze.frozenAfter){ const d = new Date(freeze.frozenAfter); if (!isNaN(d)) { cut = d.getTime()/86400000 + 25569 - 5/24; FEED_GUARD.frozen = true; } }
+  const out = rows.filter((r,i) => { const t=(r[1]||'').trim().toLowerCase();
+    if (bad.has(i) || ser(r) > cut) return false;
+    if (!feedRowOk(t, r[3], r[6]) || BAD_WORDS.test(String(r[5]||''))) return false;
+    return true; });
+  FEED_GUARD.hidden = rows.length - out.length;
+  return out;
+}
 function kv(s){ return Object.fromEntries((s||'').split('\n').map(l=>l.split(/:\s*/)).filter(x=>x[1]).map(([k,...v])=>[k.trim(),v.join(':').trim()])); }
 async function loadApproved(){
   if (!APPROVED_CSV) return;
   let rows;
   try { const r = await fetch(APPROVED_CSV + (APPROVED_CSV.includes('?')?'&':'?') + 't=' + Date.now()); rows = parseCSV(await r.text()).slice(1); }
-  catch(e){ return; }
+  catch(e){ rows = null; }
+  rows = await guardFeed(rows);
+  if (!rows) return;
   BRUNCH.length = 0;
   const notes = window.YB_NOTES = window.YB_NOTES || {}, att = window.YB_ATTENDEES = window.YB_ATTENDEES || [], removed = {}, FEED = [];
   Object.keys(CIRCLE).forEach(k => delete CIRCLE[k]); CIRCLE_X.length = 0;
@@ -1812,7 +1854,8 @@ const admStat=(n,l,tab)=>`<button class="admstat" type="button"${tab?` data-admt
 function admOverview(){
   const s=ADM.sum, t=s.t, tr=admTrafficCalc();
   const cls=Object.entries(s.byCls).sort((a,b)=>a[0].localeCompare(b[0]));
-  return `<div class="admstats">${admStat(t.pend,'waiting for you','approvals')}${admStat(t.coming,'coming'+(t.guests?` (+${t.guests} guests)`:''),'rsvps')}${admStat(t.maybe,'maybe','rsvps')}${admStat(t.bm,'booked at Bear Mountain','rsvps')}${admStat(t.found,'of '+t.cadets+' cadets found')}${admStat(admMemberRows().length,'registered','members')}${admStat(t.accounts,'with accounts (signed in)','members')}${admStat(t.leads,'leads sent')}${admStat(t.vets,'veterans')}${admStat(t.circle,'Knight\'s Circle')}${admStat(t.mem,'in memoriam')}${tr?admStat(tr.u7,'visitors, last 7 days','traffic'):''}</div>
+  const G=FEED_GUARD, gmsg = G.frozen ? 'The public feed is FROZEN (freeze.json). New entries are not showing.' : G.snapshot ? 'The live feed looked broken, so the site is showing yesterday\'s snapshot.' : G.hidden ? `Feed guard is hiding ${G.hidden} public ${G.hidden===1?'entry':'entries'}${G.flood?` (${G.flood} from a flood)`:''}. They are still in the Sheet.` : '';
+  return (gmsg?`<p class="note" style="border-left:3px solid #ff8a80;padding:6px 10px;margin-top:0">${esc(gmsg)}</p>`:'')+`<div class="admstats">${admStat(t.pend,'waiting for you','approvals')}${admStat(t.coming,'coming'+(t.guests?` (+${t.guests} guests)`:''),'rsvps')}${admStat(t.maybe,'maybe','rsvps')}${admStat(t.bm,'booked at Bear Mountain','rsvps')}${admStat(t.found,'of '+t.cadets+' cadets found')}${admStat(admMemberRows().length,'registered','members')}${admStat(t.accounts,'with accounts (signed in)','members')}${admStat(t.leads,'leads sent')}${admStat(t.vets,'veterans')}${admStat(t.circle,'Knight\'s Circle')}${admStat(t.mem,'in memoriam')}${tr?admStat(tr.u7,'visitors, last 7 days','traffic'):''}</div>
     <h3>Found, by class</h3><div class="admcls">${cls.map(([c,[n,f]])=>`<div><span>${esc(c)}</span><i style="--w:${n?Math.round(f/n*100):0}%"></i><small>${f}/${n}</small></div>`).join('')}</div>
     <h3>Latest activity</h3>${admRecent(12)}`;
 }

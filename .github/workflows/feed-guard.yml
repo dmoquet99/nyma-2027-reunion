@@ -1,0 +1,65 @@
+name: feed-guard
+# Hourly: look for a flood of public form entries and open a GitHub issue (GitHub emails you) if one is found.
+# Daily: save a snapshot of the public feed (feed-snapshot.csv). The site falls back to it if the live feed breaks.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the public feed
+        run: |
+          curl -sfL "https://docs.google.com/spreadsheets/d/e/2PACX-1vQI-8KL8ySd-1J-GlscMC2gxW52jLp83T8Fgmbb_hG6PMm1tGFJffSIqWbNTfCUtQ4O4j7KsyOuvEP6/pub?gid=1746630289&single=true&output=csv" -o /tmp/feed.csv
+      - name: Check for a flood and decide on the snapshot
+        id: chk
+        run: |
+          python3 - <<'PY'
+          import csv, os, collections
+          LIM = {'tag':150,'untag':12,'rsvp':15,'claim':15,'lead':15,'kin':10,'note':40,'memorial':20,'*':200}
+          rows = list(csv.reader(open('/tmp/feed.csv', encoding='utf-8')))[1:]
+          by = collections.defaultdict(list)
+          for r in rows:
+              try: n = float(r[0])
+              except: continue
+              t = (r[1] or '').strip().lower(); by[t].append(n); by['*'].append(n)
+          latest = max(by['*']) if by['*'] else 0
+          floods = []
+          for t, a in by.items():
+              a.sort(); lim = LIM.get(t, 40); j = 0
+              for i in range(len(a)):
+                  while a[i] - a[j] > 1/24: j += 1
+                  if i - j + 1 > lim and a[i] > latest - 2: floods.append((t, i - j + 1)); break
+          old = 0
+          if os.path.exists('feed-snapshot.csv'):
+              old = sum(1 for _ in open('feed-snapshot.csv', encoding='utf-8')) - 1
+          save = (not floods) and len(rows) >= max(50, int(old * 0.9))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as o:
+              o.write(f"flood={'; '.join(f'{t}: {c} in one hour' for t, c in floods)}\n")
+              o.write(f"save={'yes' if save else 'no'}\n")
+          print('rows', len(rows), 'old snapshot', old, 'floods', floods, 'save', save)
+          PY
+      - name: Open an alert issue
+        if: steps.chk.outputs.flood != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLOOD: ${{ steps.chk.outputs.flood }}
+        run: |
+          if [ -z "$(gh issue list --label feed-alert --state open --json number --jq '.[].number')" ]; then
+            gh label create feed-alert --color B60205 --force >/dev/null 2>&1 || true
+            gh issue create --label feed-alert --title "Possible spam flood on nyma2027.com" --body "The public form received more entries than normal within one hour: $FLOOD. The site is already hiding the flood. Look at the Sheet, delete the junk rows, then close this issue. To hide everything new while you clean up, set frozenAfter in freeze.json."
+          fi
+      - name: Save the daily snapshot
+        if: steps.chk.outputs.save == 'yes'
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%H)" != "09" ]; then echo "not snapshot hour"; exit 0; fi
+          cp /tmp/feed.csv feed-snapshot.csv
+          if ! git diff --quiet -- feed-snapshot.csv || [ -z "$(git ls-files feed-snapshot.csv)" ]; then
+            git config user.name "feed-guard"; git config user.email "feed-guard@users.noreply.github.com"
+            git add feed-snapshot.csv && git commit -m "Daily feed snapshot" && git push origin HEAD:main
+          fi
