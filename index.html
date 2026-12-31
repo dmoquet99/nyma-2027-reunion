@@ -1510,18 +1510,34 @@ function liveSectionsHtml(id){
   return h;
 }
 // ---- sign-in page + editor ----
+// Cloudflare Turnstile bot check on the sign-in form (site key is public; the secret lives only in Supabase)
+const TS_SITEKEY='0x4AAAAAAHKUfftd7U78bGVj';
+const TS_HOSTS=['nyma2027.com'];
+const TS_OK=TS_HOSTS.includes(location.hostname);
+let CAP_TOKEN=null, CAP_WID=null, TS_LOADING=null;
+function loadTurnstile(){ if(window.turnstile) return Promise.resolve(); if(TS_LOADING) return TS_LOADING;
+  TS_LOADING=new Promise((ok,bad)=>{ const sc=document.createElement('script'); sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async=true; sc.onload=ok; sc.onerror=bad; document.head.appendChild(sc); });
+  return TS_LOADING; }
+async function mountCaptcha(){ const el=document.getElementById('siCap'); if(!el) return; if(!TS_OK){ el.remove(); return; }
+  try{ await loadTurnstile(); CAP_TOKEN=null;
+    CAP_WID=turnstile.render(el,{sitekey:TS_SITEKEY, theme:'dark', callback:t=>{CAP_TOKEN=t;}, 'expired-callback':()=>{CAP_TOKEN=null;}, 'error-callback':()=>{CAP_TOKEN=null;}});
+  }catch(e){ el.innerHTML='<p class="note">The "Verify you are human" check could not load. Turn off any ad blocker for this site and reload.</p>'; } }
 async function renderSignin(){
   const b=document.getElementById('siBody'); b.innerHTML='<p class="note">Loading…</p>';
   let me=null; try{ me=await sbMe(); }catch(e){ b.innerHTML='<p class="note">Sign-in is not reachable right now. Please try again shortly.</p>'; return; }
   acctUI(me);
   if(!me){
     b.innerHTML=`<p class="note" style="margin:0 0 14px">New or returning, it's the same step: enter your email and we'll send you a link. No password. If you registered your card before, use that same email and your card is yours automatically.</p>
-      <form id="siForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="siEmail" type="email" required placeholder="you@example.com" autocomplete="email" class="fin" style="flex:1;min-width:220px"><button class="btn pri" type="submit">Send sign-in link</button></form>
+      <form id="siForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="siEmail" type="email" required placeholder="you@example.com" autocomplete="email" class="fin" style="flex:1;min-width:220px"><button class="btn pri" type="submit">Send sign-in link</button></form><div id="siCap" style="margin-top:10px;min-height:65px"></div>
       <p class="note" id="siMsg" style="margin-top:12px"></p>`;
     document.getElementById('siForm').addEventListener('submit',async ev=>{ ev.preventDefault(); const em=document.getElementById('siEmail').value.trim(), msg=document.getElementById('siMsg');
+      if(TS_OK && !CAP_TOKEN){ msg.textContent='Please finish the "Verify you are human" check above, then press the button again.'; return; }
       msg.textContent='Sending…';
-      const {error}=await SB.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+'/#signin'}});
+      const opts={emailRedirectTo:location.origin+'/#signin'}; if(CAP_TOKEN) opts.captchaToken=CAP_TOKEN;
+      const {error}=await SB.auth.signInWithOtp({email:em,options:opts});
+      CAP_TOKEN=null; try{ if(window.turnstile && CAP_WID!=null) turnstile.reset(CAP_WID); }catch(e){}
       msg.textContent= error ? ('Could not send the link: '+error.message) : 'Check your email for the sign-in link. Open it on this same device and browser.'; });
+    mountCaptcha();
     return;
   }
   const head=`<p style="margin:0 0 14px">Signed in as <b>${esc(me.email)}</b>${me.admin?' · <span style="color:var(--brass)">Admin</span>':''} · <button class="linkbtn" type="button" id="siOut">Sign out</button></p>`;
