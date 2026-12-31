@@ -679,7 +679,7 @@ function nowHtml(id){
   if (FOUND[id]) return '<p style="margin:0 0 10px">Located by a classmate. The organizer is reaching out.</p>';
   return '<p class="ph" style="margin:0 0 10px">Not found yet.</p>';
 }
-const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScxMJjYfBTFSDXo49xTlJYrUJmMVvdPy5AO_PXXGZAQlUGXtA/formResponse';
+// The old Google Form is closed. FE lists the fields a public form may send (names kept from the form).
 const FE = {type:'entry.418789659', id:'entry.586086303', name:'entry.631628868', cls:'entry.1511427373', msg:'entry.2071929603', det:'entry.399938544', email:'entry.1558039808', phone:'entry.1375405192', pub:'entry.1002765891'};
 const APPROVED_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQI-8KL8ySd-1J-GlscMC2gxW52jLp83T8Fgmbb_hG6PMm1tGFJffSIqWbNTfCUtQ4O4j7KsyOuvEP6/pub?gid=1746630289&single=true&output=csv'; // published "Sheet1" CSV link: approved rows only, no email/phone
 // Public forms post to the sheet script (not the old Google Form). Each post carries a one-time
@@ -1420,7 +1420,7 @@ async function sbMe(){
   await sbLoad(); const {data:{session}}=await SB.auth.getSession(); if(!session){ SBME=null; return null; }
   const [lk,ad]=await Promise.all([SB.rpc('link_my_card'), SB.rpc('is_admin')]);
   SBME={email:session.user.email, uid:session.user.id, card:lk.data||null, admin:!!ad.data, unread:0};
-  if(SBME.admin){ const {data:q}=await SB.rpc('admin_queue'); SBME.queue=q||{pages:[],photos:[],reviews:[]}; SBME.qn=(SBME.queue.pages||[]).length+(SBME.queue.photos||[]).length+(SBME.queue.claims||[]).length; }
+  if(SBME.admin){ const {data:q}=await SB.rpc('admin_queue'); SBME.queue=q||{pages:[],photos:[],claims:[],reviews:[]}; SBME.qn=(SBME.queue.pages||[]).length+(SBME.queue.photos||[]).length+(SBME.queue.claims||[]).length; }
   if(SBME.card){ const {count}=await SB.from('contacts').select('id',{count:'exact',head:true}).eq('to_card',SBME.card).is('read_at',null); SBME.unread=count||0; }
   return SBME;
 }
@@ -1736,6 +1736,7 @@ async function claimFromCard(cid, msgEl){
   if(error) return say('Something went wrong: '+error.message);
   if(data==='review') return say('That card is already claimed by someone else. The organizer has been notified and will sort it out.');
   if(data==='taken') return say('This account already has a page.');
+  SB.functions.invoke('notify-message',{body:{kind:'review'}}).catch(()=>{});
   await sbMe(); await loadLive(); if(dlg.open) dlg.close(); location.hash='signin'; renderSignin();
 }
 // ---- messages ----
@@ -1794,7 +1795,7 @@ async function loadAdmin(me){
   const img=(u,dash)=>u?`<img src="${esc(u)}" alt="" style="width:70px;height:84px;object-fit:cover;border-radius:3px;${dash?'border:2px dashed var(--brass)':'border:1px solid #33405e'}">`:'<div class="noimg" style="width:70px;height:84px;aspect-ratio:auto;font-size:11px">No photo</div>';
   const row=(inner,card,what)=>`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #2a3756;border-radius:4px;padding:8px">${inner}<span style="margin-left:auto;display:flex;gap:6px"><button class="btn pri" type="button" data-ad="${esc(card)}|${what}|1">Approve</button><button class="btn" type="button" data-ad="${esc(card)}|${what}|0">Reject</button></span></div>`;
   const P=q.pages||[], F=q.photos||[], V=q.reviews||[], C=q.claims||[];
-  box.innerHTML=`<p class="note" style="margin:0 0 8px">New pages from people not in the yearbooks, and new photos, stay hidden until you approve them. You get an email when something is waiting.</p>
+  box.innerHTML=`<p class="note" style="margin:0 0 8px">New pages from people not in the yearbooks, new photos, and yearbook cards someone claimed for themselves stay hidden until you approve them. You get an email when something is waiting.</p>
     <h4 style="margin:6px 0">New pages · ${P.length}</h4>${P.length?`<div style="display:grid;gap:6px">${P.map(x=>row(`${img(x.photo,1)}<span><b>${esc(x.name||'')}</b>${x.cls?' · Class of '+esc(x.cls):''}<small class="note" style="display:block">${esc(x.email||'')} · ${d(x.created_at)}</small><small class="note" style="display:block">Not in the yearbooks. Rejecting deletes the page.</small>${(()=>{const h=nbMatches(x.name||'',x.cls||'');return h.length?`<small style="display:block;color:#b45309"><b>Possible yearbook card:</b> ${h.map(p=>`<a href="#${esc(p.id)}">${esc(p.name)} (${p.staff?'staff':esc(p.cls)})</a>`).join(', ')}</small>`:''})()}</span>`,x.card_id,'page')).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
     <h4 style="margin:14px 0 6px">New photos · ${F.length}</h4>${F.length?`<div style="display:grid;gap:6px">${F.map(x=>{ const q2=byId[x.card_id]; return row(`${x.current?img(x.current):''}${img(x.photo,1)}<span><b>${esc((q2&&q2.name)||x.name||x.card_id)}</b>${q2&&!q2.extra?`<small class="note" style="display:block">Yearbook card</small>`:''}<small class="note" style="display:block">${esc(x.email||'')}</small>${x.current?'<small class="note" style="display:block">Left: current · right: new</small>':''}</span>`,x.card_id,'photo'); }).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
     <h4 style="margin:14px 0 6px">Yearbook cards claimed · ${C.length}</h4>${C.length?`<p class="note" style="margin:0 0 6px">Someone signed in and claimed this card. Nothing they write shows, and they can't message anyone, until you confirm it's really them. Release unlinks their account from the card and deletes what they wrote.</p><div style="display:grid;gap:6px">${C.map(x=>{ const q2=byId[x.card_id]; const said=[x.about,x.work,x.city,x.link].filter(Boolean).map(t=>esc(String(t).slice(0,200))).join(' · '); return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #2a3756;border-radius:4px;padding:8px">${q2&&q2.portrait?img(pic(q2)):''}<span><b>${q2?`<a href="#${esc(x.card_id)}">${esc(q2.name)}</a>`:esc(x.name||x.card_id)}</b>${q2?` · ${q2.staff?'Faculty & Staff':'Class of '+esc(q2.cls)}`:''}<small class="note" style="display:block">Claimed by ${esc(x.email||'')} · ${d(x.claimed_at)}</small>${said?`<small class="note" style="display:block">They wrote: ${said}</small>`:''}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn pri" type="button" data-ad="${esc(x.card_id)}|claim|1">Confirm</button><button class="btn" type="button" data-ad="${esc(x.card_id)}|claim|0">Release</button></span></div>`; }).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
@@ -1808,7 +1809,7 @@ async function loadAdmin(me){
 }
 // ===================== Organizer console (#admin) =====================
 const AUTO_T=new Set(['rsvp','claim','lead','tag','untag','unsub','ct-popup','kin']);
-let ADM={tab:'overview', S:null, M:[], Q:{pages:[],photos:[],reviews:[]}, dis:new Set(), errSb:'', errSh:'', at:null, seq:0, loaded:false, busy:false, sheetWait:false};
+let ADM={tab:'overview', S:null, M:[], Q:{pages:[],photos:[],claims:[],reviews:[]}, dis:new Set(), errSb:'', errSh:'', at:null, seq:0, loaded:false, busy:false, sheetWait:false};
 const anorm=s=>String(s||'').toLowerCase().replace(/-/g,' ').replace(/[^a-z ]/g,'').trim();
 // Google Sheet access for the organizer: the script checks this session with the site's database (is_admin); no shared key.
 const SHEET_API='https://script.google.com/macros/s/AKfycbxNQGkPxfECvAJ_9um_isyhkpnj2QhLtWZZ34e-a6EwqgfQp-fIN8YaEVpEPz8G6f5E/exec';
@@ -1836,7 +1837,7 @@ async function renderAdmin(force, quiet){
   const [mm,qq,dd]=await Promise.all([SB.rpc('admin_members'), SB.rpc('admin_queue'), SB.from('admin_dismissed').select('row_no')]);
   if(seq!==ADM.seq) return;
   ADM.errSb=mm.error?'Members: '+mm.error.message:'';
-  if(!mm.error) ADM.M=mm.data||[]; if(!qq.error) ADM.Q=qq.data||{pages:[],photos:[],reviews:[]}; if(!dd.error) ADM.dis=new Set((dd.data||[]).map(x=>x.row_no));
+  if(!mm.error) ADM.M=mm.data||[]; if(!qq.error) ADM.Q=qq.data||{pages:[],photos:[],claims:[],reviews:[]}; if(!dd.error) ADM.dis=new Set((dd.data||[]).map(x=>x.row_no));
   me.queue=ADM.Q; me.qn=(ADM.Q.pages||[]).length+(ADM.Q.photos||[]).length;
   ADM.loaded=true; ADM.sheetWait=true; if(!(quiet&&admBusyUI())) admPaint(me);
   const sh=await shP; if(seq!==ADM.seq) return;
@@ -1890,7 +1891,7 @@ function admSummary(){
     t:{cadets:cadets.length,staff:P.length-cadets.length,mem:P.filter(p=>p.mem).length,found:[...found].filter(id=>byId[id]&&!byId[id].staff).length,
        accounts:acctIds.size,registered:regIds.size,claimed:Object.keys(claimed).length,leads:Object.keys(leads).length||Object.values(FOUND).filter(v=>v==='lead').length,coming:cnt('yes'),maybe:cnt('maybe'),
        guests:rsvps.filter(a=>String(a.coming).toLowerCase()==='yes').reduce((s,a)=>s+(+a.guests||0),0), bm:rsvps.filter(a=>/^(yes|maybe)$/i.test(a.coming)&&atBM(a)).length,
-       pend:pending.length+(ADM.Q.pages||[]).length+(ADM.Q.photos||[]).length, vets:ADM.M.filter(m=>m.account&&m.branch).length, circle:Object.keys(CIRCLE).length+CIRCLE_X.length}};
+       pend:pending.length+(ADM.Q.pages||[]).length+(ADM.Q.photos||[]).length+(ADM.Q.claims||[]).length, vets:ADM.M.filter(m=>m.account&&m.branch).length, circle:Object.keys(CIRCLE).length+CIRCLE_X.length}};
 }
 const admStat=(n,l,tab)=>`<button class="admstat" type="button"${tab?` data-admtab="${tab}"`:''}><b>${n}</b><span>${l}</span></button>`;
 function admOverview(){
@@ -1910,7 +1911,7 @@ function admRecent(n){
 function admApprovals(){
   const P=ADM.sum.pending;
   return `<h3>From accounts</h3><div id="adBox"><p class="note">Loading…</p></div>
-    <h3>From the forms (Google Sheet) · ${P.length}</h3><p class="note" style="margin-top:0">Wall notes, memorials and removal requests. RSVPs, claims and leads go live on their own.</p>
+    <h3>From the forms (Google Sheet) · ${P.length}</h3><p class="note" style="margin-top:0">Wall notes, memorials and removal requests. RSVPs, tags and leads go live on their own. Every form post now passes Cloudflare's human check before it reaches the sheet.</p>
     <div class="admlist">${P.map(r=>r.type==='possible-memorial'
       ?`<div class="admitem"><div><b>Possible memorial: ${esc(r.card||r.name||'')}</b><small class="note" style="display:block">Lead from ${esc(r.name||'')}${r.email?' · '+esc(r.email):''}</small><p style="margin:4px 0">${esc(String(r.msg||''))}${r.det?'<br><span class="note">'+esc(String(r.det)).replace(/\n/g,'<br>')+'</span>':''}</p></div>
         <div class="admact"><input class="fin" placeholder="Years, e.g. 1962–2019" data-myears="${r.row}"><input class="fin" placeholder="Obituary link" value="${esc(r.obit||'')}" data-mobit="${r.row}"><button class="btn pri" type="button" data-mkmem="${esc(r.id)}|${r.row}">Mark in memoriam</button><button class="btn" type="button" data-dismiss="${r.row}">Not a death</button></div></div>`

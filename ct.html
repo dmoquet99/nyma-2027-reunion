@@ -104,8 +104,6 @@ function cfToken(){ return new Promise(res=>{ if(location.hostname!=='nyma2027.c
     box.innerHTML=''; const to=setTimeout(()=>res(''),60000);
     turnstile.render(box,{sitekey:TS_SITEKEY,theme:'dark',appearance:'interaction-only',callback:t=>{clearTimeout(to);res(t);},'error-callback':()=>{clearTimeout(to);res('');return true;}}); };
   if(window.turnstile) return go(); const sc=document.createElement('script'); sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.onload=go; sc.onerror=()=>res(''); document.head.appendChild(sc); }); }
-const FORM_URL='https://docs.google.com/forms/d/e/1FAIpQLScxMJjYfBTFSDXo49xTlJYrUJmMVvdPy5AO_PXXGZAQlUGXtA/formResponse';
-const FE={type:'entry.418789659',id:'entry.586086303',name:'entry.631628868',cls:'entry.1511427373',msg:'entry.2071929603',det:'entry.399938544',email:'entry.1558039808',phone:'entry.1375405192',pub:'entry.1002765891'};
 const f=document.getElementById('f');
 { const s=f.cls, y=[]; for(let i=2026;i>=1950;i--) y.push(i);
   s.innerHTML='<option value="">Choose</option>'+y.map(v=>`<option>${v}</option>`).join('')+'<option value="Staff">Faculty or staff</option>'; }
