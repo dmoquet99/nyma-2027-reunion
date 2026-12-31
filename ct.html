@@ -96,7 +96,14 @@ footer{margin-top:30px;color:var(--muted);font-size:14px}
   <footer><a href="https://nyma2027.com/">nyma2027.com</a></footer>
 </main>
 <script>
-// Same Google Form the main site uses; rows arrive as type "ct-popup". Email and phone go to private columns.
+// Posts to the same sheet script the main site uses (rows arrive as type "ct-popup"), with a Cloudflare human check.
+const SHEET_API='https://script.google.com/macros/s/AKfycbxNQGkPxfECvAJ_9um_isyhkpnj2QhLtWZZ34e-a6EwqgfQp-fIN8YaEVpEPz8G6f5E/exec';
+const TS_SITEKEY='0x4AAAAAAHKUfftd7U78bGVj';
+function cfToken(){ return new Promise(res=>{ if(location.hostname!=='nyma2027.com') return res('');
+  const go=()=>{ let box=document.getElementById('cfBox'); if(!box){ box=document.createElement('div'); box.id='cfBox'; box.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999'; document.body.appendChild(box); }
+    box.innerHTML=''; const to=setTimeout(()=>res(''),60000);
+    turnstile.render(box,{sitekey:TS_SITEKEY,theme:'dark',appearance:'interaction-only',callback:t=>{clearTimeout(to);res(t);},'error-callback':()=>{clearTimeout(to);res('');return true;}}); };
+  if(window.turnstile) return go(); const sc=document.createElement('script'); sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.onload=go; sc.onerror=()=>res(''); document.head.appendChild(sc); }); }
 const FORM_URL='https://docs.google.com/forms/d/e/1FAIpQLScxMJjYfBTFSDXo49xTlJYrUJmMVvdPy5AO_PXXGZAQlUGXtA/formResponse';
 const FE={type:'entry.418789659',id:'entry.586086303',name:'entry.631628868',cls:'entry.1511427373',msg:'entry.2071929603',det:'entry.399938544',email:'entry.1558039808',phone:'entry.1375405192',pub:'entry.1002765891'};
 const f=document.getElementById('f');
@@ -117,10 +124,11 @@ f.addEventListener('submit',async ev=>{ ev.preventDefault();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ say('email','Check your email.'); bad=bad||f.email; }
   if(bad){ bad.focus(); return; }
   const det=`Dates: ${dates.join(', ')}\nCount: ${f.adults.value}`;
-  const body=new URLSearchParams(); const v={type:'ct-popup',name,cls:f.cls.value,det,email};
-  Object.entries(v).forEach(([k,x])=>{ if(x) body.append(FE[k],x); });
+  const v={type:'ct-popup',name,cls:f.cls.value,det,email};
   const b=f.querySelector('button.go'); b.disabled=true; b.textContent='Sending…'; document.getElementById('sendErr').textContent='';
-  try{ await fetch(FORM_URL,{method:'POST',mode:'no-cors',body}); }
+  try{ const body={a:'submit',cf:await cfToken()}; Object.entries(v).forEach(([k,x])=>{ if(x) body[k]=x; });
+    const r=await fetch(SHEET_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({})); if(!j.ok) throw new Error(j.error||'not sent'); }
   catch(e){ b.disabled=false; b.textContent='Send my dates'; document.getElementById('sendErr').textContent='That didn\'t go through. Check your connection and try again.'; return; }
   if(dates.length===1&&dates[0]==='None of these') document.getElementById('doneTxt').textContent='Thanks. We\'ll let you know about the next one.';
   f.style.display='none'; const d=document.getElementById('done'); d.style.display='block'; d.scrollIntoView({behavior:'smooth',block:'start'});

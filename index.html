@@ -682,10 +682,32 @@ function nowHtml(id){
 const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScxMJjYfBTFSDXo49xTlJYrUJmMVvdPy5AO_PXXGZAQlUGXtA/formResponse';
 const FE = {type:'entry.418789659', id:'entry.586086303', name:'entry.631628868', cls:'entry.1511427373', msg:'entry.2071929603', det:'entry.399938544', email:'entry.1558039808', phone:'entry.1375405192', pub:'entry.1002765891'};
 const APPROVED_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQI-8KL8ySd-1J-GlscMC2gxW52jLp83T8Fgmbb_hG6PMm1tGFJffSIqWbNTfCUtQ4O4j7KsyOuvEP6/pub?gid=1746630289&single=true&output=csv'; // published "Sheet1" CSV link: approved rows only, no email/phone
+// Public forms post to the sheet script (not the old Google Form). Each post carries a one-time
+// Cloudflare "Verify you are human" token that the script checks before it writes a row.
 async function submitEntry(v){
-  const body = new URLSearchParams();
-  Object.entries(v).forEach(([k,val]) => { if (FE[k] && val) body.append(FE[k], val); });
-  await fetch(FORM_URL, {method:'POST', mode:'no-cors', body});
+  const tok = await cfToken();
+  const body = {a:'submit', cf:tok};
+  Object.entries(v).forEach(([k,val]) => { if (FE[k] && val) body[k] = String(val); });
+  const r = await fetch(SHEET_API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok) throw new Error(j.error || 'not sent');
+}
+// invisible bot check: only shows a box (bottom right) if Cloudflare wants a click; one token per post
+let CF_WID=null, CF_DONE=null, CF_Q=Promise.resolve();
+function cfToken(){ const p=CF_Q.then(cfToken1); CF_Q=p.catch(()=>{}); return p; }
+async function cfToken1(){
+  if (!TS_OK) return '';
+  try { await loadTurnstile(); } catch(e) { return ''; }
+  let box=document.getElementById('cfBox');
+  if (!box) { box=document.createElement('div'); box.id='cfBox'; box.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483000'; document.body.appendChild(box); }
+  return new Promise(res => {
+    const to=setTimeout(()=>{ CF_DONE=null; res(''); }, 60000);
+    CF_DONE=t=>{ clearTimeout(to); CF_DONE=null; res(t||''); };
+    if (CF_WID==null) CF_WID=turnstile.render(box,{sitekey:TS_SITEKEY, theme:'dark', appearance:'interaction-only', execution:'execute',
+      callback:t=>CF_DONE&&CF_DONE(t), 'error-callback':()=>{ CF_DONE&&CF_DONE(''); return true; }});
+    else turnstile.reset(CF_WID);
+    turnstile.execute(CF_WID);
+  });
 }
 const emailOk = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 function formShell(p, kicker, title, intro, fieldsHtml, btn){
@@ -1398,7 +1420,7 @@ async function sbMe(){
   await sbLoad(); const {data:{session}}=await SB.auth.getSession(); if(!session){ SBME=null; return null; }
   const [lk,ad]=await Promise.all([SB.rpc('link_my_card'), SB.rpc('is_admin')]);
   SBME={email:session.user.email, uid:session.user.id, card:lk.data||null, admin:!!ad.data, unread:0};
-  if(SBME.admin){ const {data:q}=await SB.rpc('admin_queue'); SBME.queue=q||{pages:[],photos:[],reviews:[]}; SBME.qn=(SBME.queue.pages||[]).length+(SBME.queue.photos||[]).length; }
+  if(SBME.admin){ const {data:q}=await SB.rpc('admin_queue'); SBME.queue=q||{pages:[],photos:[],reviews:[]}; SBME.qn=(SBME.queue.pages||[]).length+(SBME.queue.photos||[]).length+(SBME.queue.claims||[]).length; }
   if(SBME.card){ const {count}=await SB.from('contacts').select('id',{count:'exact',head:true}).eq('to_card',SBME.card).is('read_at',null); SBME.unread=count||0; }
   return SBME;
 }
@@ -1458,7 +1480,9 @@ async function loadLive(){
   try{
     fetch(SB_URL+'/rest/v1/rpc/messageable_cards',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:'{}'})
       .then(r=>r.ok?r.json():[]).then(a=>{ MSGABLE.clear(); (a||[]).forEach(x=>MSGABLE.add(typeof x==='string'?x:Object.values(x)[0])); if(dlg.open && dlg.dataset.id && byId[dlg.dataset.id] && !document.getElementById('f')) openCard(dlg.dataset.id); }).catch(()=>{});
-    const [cards,acc,svc]=await Promise.all([sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help,stay,stay_other,stay_nights,updated_at').catch(()=>sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help')),sbRest('accomplishments?select=*&order=start_year.desc.nullslast,id.desc'),sbRest('service?select=*')]);
+    const [cards,acc,svc]=await Promise.all([sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help,stay,stay_other,stay_nights,updated_at,claim_ok').catch(()=>sbRest('cards?select=card_id,city,work,link,about,user_id,name,cls,extra,photo_url,rsvp,circle,circle_offers,circle_help')),sbRest('accomplishments?select=*&order=start_year.desc.nullslast,id.desc'),sbRest('service?select=*')]);
+    // a self-claimed card shows none of its owner's text (and no RSVP) until an organizer confirms the claim
+    { const mine=SBME&&SBME.card; cards.forEach(c=>{ if(c.claim_ok===false && c.card_id!==mine && !(SBME&&SBME.admin)){ c.about=c.work=c.link=c.city=c.circle_offers=c.circle_help=c.stay_other=null; c.circle=null; c.rsvp=null; c.updated_at=null; } }); }
     LIVE.cards={}; cards.forEach(c=>LIVE.cards[c.card_id]=c);
     // pages made by people who aren't in the yearbooks
     D.people=D.people.filter(p=>!p.extra || (LIVE.cards[p.id]&&LIVE.cards[p.id].user_id)); Object.keys(byId).forEach(k=>{ if(byId[k].extra && !(LIVE.cards[k]&&LIVE.cards[k].user_id) && !(SBME&&SBME.card===k)) delete byId[k]; });
@@ -1540,7 +1564,8 @@ async function renderSignin(){
     mountCaptcha();
     return;
   }
-  const head=`<p style="margin:0 0 14px">Signed in as <b>${esc(me.email)}</b>${me.admin?' · <span style="color:var(--brass)">Admin</span>':''} · <button class="linkbtn" type="button" id="siOut">Sign out</button></p>`;
+  const pendClaim=!me.admin && me.card && LIVE.cards[me.card] && LIVE.cards[me.card].claim_ok===false;
+  const head=`<p style="margin:0 0 14px">Signed in as <b>${esc(me.email)}</b>${me.admin?' · <span style="color:var(--brass)">Admin</span>':''} · <button class="linkbtn" type="button" id="siOut">Sign out</button></p>`+(pendClaim?`<p class="note acctbox" style="margin:0 0 14px">Thanks for claiming your card. An organizer confirms each claim, usually within a day. Until then, what you write here is saved but not shown to others, and you can't send messages yet.</p>`:'');
   if(me.card && !byId[me.card]) await loadLive();
   if(me.card && !byId[me.card]){ const {data:oc}=await SB.from('cards').select('*').eq('card_id',me.card).maybeSingle();
     if(oc && oc.extra){ byId[oc.card_id]={id:oc.card_id, extra:true, yrs:[], name:oc.name, cls:oc.cls||'', portrait:oc.photo_url||'', pending:!oc.approved}; acctUI(me); } }
@@ -1764,17 +1789,18 @@ document.addEventListener('click',e=>{ const j=e.target.closest('[data-jump]'); 
 async function loadAdmin(me){
   const box=document.getElementById('adBox'); if(!box) return;
   const {data:q,error}=await SB.rpc('admin_queue'); if(error){ box.innerHTML='<p class="note">Could not load: '+esc(error.message)+'</p>'; return; }
-  me.queue=q; me.qn=(q.pages||[]).length+(q.photos||[]).length; acctUI(me);
+  me.queue=q; me.qn=(q.pages||[]).length+(q.photos||[]).length+(q.claims||[]).length; acctUI(me);
   const d=t=>t?new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
   const img=(u,dash)=>u?`<img src="${esc(u)}" alt="" style="width:70px;height:84px;object-fit:cover;border-radius:3px;${dash?'border:2px dashed var(--brass)':'border:1px solid #33405e'}">`:'<div class="noimg" style="width:70px;height:84px;aspect-ratio:auto;font-size:11px">No photo</div>';
   const row=(inner,card,what)=>`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #2a3756;border-radius:4px;padding:8px">${inner}<span style="margin-left:auto;display:flex;gap:6px"><button class="btn pri" type="button" data-ad="${esc(card)}|${what}|1">Approve</button><button class="btn" type="button" data-ad="${esc(card)}|${what}|0">Reject</button></span></div>`;
-  const P=q.pages||[], F=q.photos||[], V=q.reviews||[];
+  const P=q.pages||[], F=q.photos||[], V=q.reviews||[], C=q.claims||[];
   box.innerHTML=`<p class="note" style="margin:0 0 8px">New pages from people not in the yearbooks, and new photos, stay hidden until you approve them. You get an email when something is waiting.</p>
     <h4 style="margin:6px 0">New pages · ${P.length}</h4>${P.length?`<div style="display:grid;gap:6px">${P.map(x=>row(`${img(x.photo,1)}<span><b>${esc(x.name||'')}</b>${x.cls?' · Class of '+esc(x.cls):''}<small class="note" style="display:block">${esc(x.email||'')} · ${d(x.created_at)}</small><small class="note" style="display:block">Not in the yearbooks. Rejecting deletes the page.</small>${(()=>{const h=nbMatches(x.name||'',x.cls||'');return h.length?`<small style="display:block;color:#b45309"><b>Possible yearbook card:</b> ${h.map(p=>`<a href="#${esc(p.id)}">${esc(p.name)} (${p.staff?'staff':esc(p.cls)})</a>`).join(', ')}</small>`:''})()}</span>`,x.card_id,'page')).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
     <h4 style="margin:14px 0 6px">New photos · ${F.length}</h4>${F.length?`<div style="display:grid;gap:6px">${F.map(x=>{ const q2=byId[x.card_id]; return row(`${x.current?img(x.current):''}${img(x.photo,1)}<span><b>${esc((q2&&q2.name)||x.name||x.card_id)}</b>${q2&&!q2.extra?`<small class="note" style="display:block">Yearbook card</small>`:''}<small class="note" style="display:block">${esc(x.email||'')}</small>${x.current?'<small class="note" style="display:block">Left: current · right: new</small>':''}</span>`,x.card_id,'photo'); }).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
+    <h4 style="margin:14px 0 6px">Yearbook cards claimed · ${C.length}</h4>${C.length?`<p class="note" style="margin:0 0 6px">Someone signed in and claimed this card. Nothing they write shows, and they can't message anyone, until you confirm it's really them. Release unlinks their account from the card and deletes what they wrote.</p><div style="display:grid;gap:6px">${C.map(x=>{ const q2=byId[x.card_id]; const said=[x.about,x.work,x.city,x.link].filter(Boolean).map(t=>esc(String(t).slice(0,200))).join(' · '); return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #2a3756;border-radius:4px;padding:8px">${q2&&q2.portrait?img(pic(q2)):''}<span><b>${q2?`<a href="#${esc(x.card_id)}">${esc(q2.name)}</a>`:esc(x.name||x.card_id)}</b>${q2?` · ${q2.staff?'Faculty & Staff':'Class of '+esc(q2.cls)}`:''}<small class="note" style="display:block">Claimed by ${esc(x.email||'')} · ${d(x.claimed_at)}</small>${said?`<small class="note" style="display:block">They wrote: ${said}</small>`:''}</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn pri" type="button" data-ad="${esc(x.card_id)}|claim|1">Confirm</button><button class="btn" type="button" data-ad="${esc(x.card_id)}|claim|0">Release</button></span></div>`; }).join('')}</div>`:'<p class="note" style="margin:0">None waiting.</p>'}
     ${V.length?`<h4 style="margin:14px 0 6px">Claim disputes and account deletions · ${V.length}</h4><div style="display:grid;gap:4px">${V.map(r=>`<div class="note" style="font-size:14px">${esc(d(r.created_at))} · <b>${esc(r.reason||'')}</b> · ${byId[r.card_id]?`<a href="#${esc(r.card_id)}">${esc(byId[r.card_id].name)}</a>`:esc(r.card_id||'')} · ${esc(r.email||'')}</div>`).join('')}</div>`:''}`;
   box.onclick=async e=>{ const bt=e.target.closest('[data-ad]'); if(!bt) return; const [card,what,ok]=bt.dataset.ad.split('|');
-    if(ok==='0' && !confirm(what==='page'?'Reject and delete this page?':'Reject this photo?')) return;
+    if(ok==='0' && !confirm(what==='page'?'Reject and delete this page?':what==='claim'?'Release this card? Their account is unlinked and what they wrote is deleted.':'Reject this photo?')) return;
     bt.disabled=true; const item=(what==='page'?P:F).find(x=>x.card_id===card);
     const {error}=await SB.rpc('admin_decide',{p_card:card,p_what:what,p_ok:ok==='1'}); if(error){ toast(error.message); bt.disabled=false; return; }
     if(ok==='0' && item && item.photo){ const pth=photoPath(item.photo); if(pth) await SB.storage.from('photos').remove([pth]); }
